@@ -40,22 +40,22 @@ Laravel に置き換えると Repository は取得・保存をまとめるクラ
 |---|---|---|
 | goals | id, title, description?, reason?, starts_on, ends_on?, closed_on?, achieved_on? | closed_on は最終対象日、achieved_on は手動判定専用 |
 | metrics | id, goal_id, label, kind, unit?, scale, position, retired_on? | number / minutes / check / text。数値は小数桁数を固定。廃止後も過去行を読める |
-| rules | id, goal_id, metric_id?, kind, comparator?, target?, effective_on, revision, created_at | 目標ごとに revision 一意。初版は開始日から有効。manual のみ指標なし |
+| rules | id, goal_id, metric_id?, kind, comparator?, target?, deadline?, effective_on, revision, created_at | 目標ごとに revision 一意。初版は開始日から有効。manual のみ指標なし |
 | entries | id, goal_id, occurred_on, recorded_at, updated_at, note? | 1回の入力。編集で recorded_at を変えない |
 | entry_values | goal_id, entry_id, metric_id, amount?, checked?, body? | 主キー (entry_id, metric_id)。3値のうち1つのみ設定。checked は 0/1 |
 
 goals 1 → 多 metrics / rules / entries。entries 1 → 多 entry_values ← 1 metrics。entries と metrics に各 UNIQUE(goal_id,id) を設け、値と判定から複合外部キーで別目標の指標混入を防ぐ。外部キー検査を有効化。entries(goal_id, occurred_on, recorded_at)、rules(goal_id, effective_on, revision)、entry_values(metric_id, entry_id) に索引を置く。
 
 - amount は整数。例として scale=1 の 65.2 kg は 652。target も同じ尺度。時間は整数分。桁超過・範囲外は拒否。空欄は値行なし、0 は値。最低1項目または空白以外のメモが必要。
-- sum は数値・分、latest は数値・分、daily はチェック。manual は指標に依存しない。集計関数は合計・最新・日別状態を返し、判定関数が条件を適用する。表示は判定別の既定値から選ぶ。汎用設定表は作らない。
+- sum は数値・分、latest は数値・分、daily はチェック。manual は指標に依存しない。集計関数は合計・最新・日別状態を返し、判定関数が条件を適用する。latest の現在値と過去の到達有無は別々に求める。daily の訂正期間は保存時にも検証する。表示は判定別の既定値から選ぶ。汎用設定表は作らない。
 - 同じチェック項目は同日1件。日付と指標を結合検索し、書込トランザクション内で重複を防ぐ。再タップは既存値の更新。日付移動の衝突は拒否。解除時は他の項目やメモを保持し、空になった入力だけ削除する。
 - 記録後は開始日、指標の型・単位・桁、判定種別と参照先を固定する案。終了日の短縮や終了操作で既存記録・判定日・適用日が範囲外になる場合は拒否。目標の明示削除のみ関連データごと一括削除する。
 
-### 目標値の履歴
+### 目標値・期限の履歴
 
-変更時は当日適用の rules を追記。基準日以前で (effective_on, revision) が最大の行を使う。同日内も全版を保存し、日別表示は最終版を採用する。目標開始日からの実績は版をまたいで合算する。変更は期間内に限る案。
+目標値または期限の変更時は両方を含む rules を追記する。deadline はその版の期限。goals.ends_on は現行版と同じトランザクションで更新し、復元時にも一致を検査する案。適用日は当日と仮定する。基準日以前で (effective_on, revision) が最大の行を使う。同日内も全版を保存し、日別表示は最終版を採用する。目標開始日からの実績は版をまたいで合算する。変更は期間内に限る案。
 
-例として10日間で100回を4日目に150回へ変更し、3日目まで25回、4日目に10回なら、3日目の残量は75回、4日目は115回。グラフは各日の有効値で理想線と残量を算出し、変更日に印を付ける。過去実績の訂正は該当日以降に反映。終了日変更時の旧理想線まで再現するには期間の版管理も必要。
+例として10日間で100回を4日目に150回へ変更し、3日目まで25回、4日目に10回なら、3日目の残量は75回、4日目は115回。グラフでは各版の目標値と期限から理想線を再現し、選択した版だけを異なる線種などで表示する。表示の切替で実績や判定は変えない。
 
 ## F7 のファイル契約案
 

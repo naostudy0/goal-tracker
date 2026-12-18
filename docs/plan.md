@@ -25,3 +25,25 @@
 | Android N1〜N3 | オフラインのまま作成・記録・訂正・再起動・ローカルファイル移行。更新前後で架空の目標件数と判定が一致 |
 
 実装後の検査には、`dart format --output=none --set-exit-if-changed lib test`、`flutter analyze`、`flutter test` を使う予定。端末での試験はテスト専用ビルドで `flutter test integration_test` を実行する。
+
+## Docker で Android ビルドを検証する
+
+Docker を起動し、リポジトリのルートで開発用イメージを作る。Java、Flutter、Android SDK はコンテナ内に入る。Apple Silicon の Mac でも、Android の Linux 用ツールに合わせて `linux/amd64` を指定する。[Android SDK の利用条件](https://developer.android.com/studio#terms)に同意したうえで次を実行する。
+
+```sh
+image_id_file=$(mktemp)
+if docker build --platform linux/amd64 \
+  --build-arg ACCEPT_ANDROID_SDK_LICENSES=1 \
+  --iidfile "$image_id_file" \
+  -t goal-tracker-android:local docker; then
+  export GOAL_TRACKER_ANDROID_IMAGE="$(cat "$image_id_file")"
+  sh docker/android.sh --smoke
+fi
+rm "$image_id_file"
+```
+
+`GOAL_TRACKER_ANDROID_IMAGE` で、直前に作成したイメージの ID を指定する。`--smoke` を指定すると、コンテナ内で検証用の Flutter アプリを新規作成し、静的解析、テスト、デバッグ APK のビルドを実行する。
+
+Goal Tracker 本体を検証するときは、Flutter プロジェクトのあるブランチで `sh docker/android.sh` を実行する。実行時に使ったイメージ ID が表示され、ビルドが成功すると一時ディレクトリに保存した `app-debug.apk` のパスも表示される。
+
+画面を確認するときは、生成した APK をホスト側の Android エミュレータかテスト専用端末にインストールし、架空の目標を使って操作する。

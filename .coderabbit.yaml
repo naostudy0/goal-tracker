@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: "ja-JP"
+
+reviews:
+  profile: "assertive"
+  auto_approvals:
+    enabled: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+  tools:
+    gitleaks:
+      enabled: true
+    osvScanner:
+      enabled: true
+    zizmor:
+      enabled: true
+  path_instructions:
+    - path: "**/*"
+      instructions: |
+        情報漏えい、権限の拡大、データ消失を最優先に確認する。指摘には該当箇所、発生条件、影響、修正案と確認方法を添える。
+        認証情報、署名鍵、実利用データ、保存済みのアップロード、実バックアップが差分、テスト用データ、画像、ログ、例外、テレメトリに混入していないか確認する。
+        実利用データの取得を求めず、指摘に機密値や個人情報を転載しない。確認には架空データを用いる。
+        入力や外部ファイルを信頼せず、型・範囲・サイズ・参照整合性を確認する。SQL や OS コマンドへの文字列連結と、ファイルの読み書きが許可された範囲を越える経路を確認する。
+        依存関係の追加・更新では、既知の脆弱性と、依存先に渡るデータや権限を確認する。
+    - path: "lib/**"
+      instructions: |
+        DB、JSON の書き出し・復元、保存形式の移行を重点的に確認する。
+        復元データは既存データの変更前に検証し、全置換は利用者の確認を経ること。破損・未対応版・重複・参照切れ・中断・例外・同時操作でも既存データを失わないか確認する。
+        複数の書き込みが一括で確定するか、失敗時に部分更新が残らないか、旧版の架空データで互換性と復旧を確認できるかを見る。
+    - path: "android/**"
+      instructions: |
+        Manifest やビルド設定の変更では、不要な権限・ネットワークアクセス・公開コンポーネントと、ファイル共有範囲の拡大を確認する。
+        OS の自動バックアップや端末間転送で DB や記録が意図せず送られないか、署名情報とリリース設定が安全に扱われているかを見る。
+    - path: ".github/workflows/**"
+      instructions: |
+        トークン権限の最小化、外部 Action のコミット SHA 固定、信頼できない PR からのシークレット利用を確認する。
+        PR のタイトルや本文などをシェルへ直接展開する経路と、信頼できないコードが高い権限で実行される経路を確認する。
+    - path: "**/*.md"
+      instructions: |
+        README、操作ガイド、仕様を要件・判断記録・実装と照合する。仕様の提案には設計案と明記し、未実装の操作を利用できる機能として断定していないか確認する。
+        画面名、ボタン名、操作順序、計算例、図、相対リンクが正しいか確認する。確認できない仕様を推測で補わず、どの記述に確認が必要か示す。
+        誤字、翻訳調、主語や条件が曖昧で意味を取り違える表現には、著者の意図を保った自然な日本語の修正案を示す。
+        利用開始時期、作業の途中経過、次回への引き継ぎを共有文書に載せず、利用者が提示した原文は校正対象から外す。
+
+knowledge_base:
+  code_guidelines:
+    filePatterns:
+      - "AGENTS.md"
+      - "docs/review.md"
+      - "docs/documentation.md"

@@ -1,1 +1,9 @@
 /.agent-handoff.md
+
+# Flutter の生成物とローカルの IDE 設定
+/.dart_tool/
+/.flutter-plugins-dependencies
+/.idea/
+*.iml
+/build/
+/coverage/

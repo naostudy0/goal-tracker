@@ -1,0 +1,119 @@
+import 'package:drift/drift.dart';
+
+import '../domain/cumulative_goal.dart';
+import '../domain/cumulative_goal_repository.dart';
+
+part 'goal_database.g.dart';
+
+@DataClassName('StoredGoal')
+class Goals extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  IntColumn get target => integer()();
+  TextColumn get startsOn => text()();
+  TextColumn get endsOn => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DataClassName('StoredContribution')
+class Contributions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(Goals, #id)();
+  TextColumn get day => text()();
+  IntColumn get count => integer()();
+}
+
+@DriftDatabase(tables: [Goals, Contributions])
+class GoalDatabase extends _$GoalDatabase {
+  GoalDatabase(super.executor);
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+  );
+}
+
+class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
+  DriftCumulativeGoalRepository(this._database);
+
+  static const _prototypeGoalId = 1;
+  final GoalDatabase _database;
+
+  @override
+  Future<CumulativeGoal?> load() => _database.transaction(() async {
+    final goal = await _findGoal();
+    if (goal == null) return null;
+    final entries = await (_database.select(
+      _database.contributions,
+    )..where((table) => table.goalId.equals(goal.id))).get();
+    return _toDomain(
+      goal,
+      entries.map(
+        (entry) =>
+            Contribution(day: DateTime.parse(entry.day), count: entry.count),
+      ),
+    );
+  });
+
+  @override
+  Future<void> create(CumulativeGoal goal) => _database.transaction(() async {
+    await _database
+        .into(_database.goals)
+        .insert(
+          GoalsCompanion.insert(
+            id: const Value(_prototypeGoalId),
+            name: goal.name,
+            target: goal.target,
+            startsOn: _dateText(goal.startsOn),
+            endsOn: Value(goal.endsOn == null ? null : _dateText(goal.endsOn!)),
+          ),
+        );
+    for (final entry in goal.contributions) {
+      await _insertContribution(_prototypeGoalId, entry);
+    }
+  });
+
+  @override
+  Future<void> record({required int count, required DateTime today}) =>
+      _database.transaction(() async {
+        final row = await _findGoal();
+        if (row == null) throw StateError('A goal must be created first.');
+        final entry = _toDomain(row)
+            .newContribution(count: count, today: today);
+        await _insertContribution(row.id, entry);
+      });
+
+  Future<StoredGoal?> _findGoal() => (_database.select(
+    _database.goals,
+  )..where((table) => table.id.equals(_prototypeGoalId))).getSingleOrNull();
+
+  CumulativeGoal _toDomain(
+    StoredGoal row, [
+    Iterable<Contribution> contributions = const [],
+  ]) => CumulativeGoal(
+    name: row.name,
+    target: row.target,
+    startsOn: DateTime.parse(row.startsOn),
+    endsOn: row.endsOn == null ? null : DateTime.parse(row.endsOn!),
+    contributions: contributions,
+  );
+
+  Future<void> _insertContribution(int goalId, Contribution entry) async {
+    await _database
+        .into(_database.contributions)
+        .insert(
+          ContributionsCompanion.insert(
+            goalId: goalId,
+            day: _dateText(entry.day),
+            count: entry.count,
+          ),
+        );
+  }
+
+  String _dateText(DateTime date) => date.toIso8601String().split('T').first;
+}

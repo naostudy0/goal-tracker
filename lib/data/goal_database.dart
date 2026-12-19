@@ -56,9 +56,7 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
         )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
         final byGoal = <int, List<Contribution>>{};
         for (final entry in entries) {
-          (byGoal[entry.goalId] ??= []).add(
-            Contribution(day: DateTime.parse(entry.day), count: entry.count),
-          );
+          (byGoal[entry.goalId] ??= []).add(_toContribution(entry));
         }
         return [
           for (final goal in goals)
@@ -100,18 +98,73 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
   }
 
   @override
-  Future<void> record({
+  Future<List<SavedContribution>> loadHistory(int goalId) async {
+    final entries =
+        await (_database.select(_database.contributions)
+              ..where((table) => table.goalId.equals(goalId))
+              ..orderBy([
+                (table) => OrderingTerm.desc(table.day),
+                (table) => OrderingTerm.desc(table.id),
+              ]))
+            .get();
+    return [
+      for (final entry in entries)
+        (id: entry.id, contribution: _toContribution(entry)),
+    ];
+  }
+
+  @override
+  Future<void> saveContribution({
     required int goalId,
     required int count,
     required DateTime today,
+    DateTime? day,
+    int? contributionId,
   }) => _database.transaction(() async {
     final row = await (_database.select(
       _database.goals,
     )..where((table) => table.id.equals(goalId))).getSingleOrNull();
     if (row == null) throw StateError('A goal must be created first.');
-    final entry = _toDomain(row).newContribution(count: count, today: today);
-    await _insertContribution(row.id, entry);
+    final entry = _toDomain(row)
+        .newContribution(count: count, today: today, day: day);
+    if (contributionId == null) {
+      await _insertContribution(row.id, entry);
+      return;
+    }
+    final updated =
+        await (_database.update(_database.contributions)..where(
+              (table) => _matchesContribution(table, goalId, contributionId),
+            ))
+            .write(
+              ContributionsCompanion(
+                day: Value(_dateText(entry.day)),
+                count: Value(entry.count),
+              ),
+            );
+    if (updated == 0) throw StateError('Contribution not found.');
   });
+
+  @override
+  Future<void> deleteContribution({
+    required int goalId,
+    required int contributionId,
+  }) async {
+    final deleted =
+        await (_database.delete(_database.contributions)..where(
+              (table) => _matchesContribution(table, goalId, contributionId),
+            ))
+            .go();
+    if (deleted == 0) throw StateError('Contribution not found.');
+  }
+
+  Expression<bool> _matchesContribution(
+    Contributions table,
+    int goalId,
+    int contributionId,
+  ) => table.goalId.equals(goalId) & table.id.equals(contributionId);
+
+  Contribution _toContribution(StoredContribution row) =>
+      Contribution(day: DateTime.parse(row.day), count: row.count);
 
   CumulativeGoal _toDomain(
     StoredGoal row, [

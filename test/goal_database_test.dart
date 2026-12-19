@@ -9,6 +9,94 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 
 void main() {
   test(
+    'edits and deletes only the selected contribution for its own goal',
+    () async {
+      final database = GoalDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final repository = DriftCumulativeGoalRepository(database);
+      final firstDay = DateTime.utc(2027, 1, 1);
+      final secondDay = DateTime.utc(2027, 1, 2);
+      final today = DateTime.utc(2027, 1, 3);
+      final goal = CumulativeGoal(
+        name: 'テスト用の目標',
+        target: 100,
+        startsOn: firstDay,
+        endsOn: secondDay,
+      );
+      final goalId = await repository.create(goal);
+      final otherId = await repository.create(goal);
+
+      await repository.saveContribution(
+        goalId: goalId,
+        count: 20,
+        today: today,
+        day: firstDay,
+      );
+      await repository.saveContribution(
+        goalId: goalId,
+        count: 5,
+        today: today,
+        day: firstDay,
+      );
+      final firstHistory = await repository.loadHistory(goalId);
+      expect(firstHistory.map((entry) => entry.contribution.count), [5, 20]);
+      final entryId = firstHistory.first.id;
+
+      await expectLater(
+        repository.saveContribution(
+          goalId: otherId,
+          count: 98,
+          today: today,
+          day: secondDay,
+          contributionId: entryId,
+        ),
+        throwsStateError,
+      );
+      await expectLater(
+        repository.deleteContribution(goalId: otherId, contributionId: entryId),
+        throwsStateError,
+      );
+      await expectLater(
+        repository.saveContribution(
+          goalId: goalId,
+          count: 98,
+          today: today,
+          day: today,
+          contributionId: entryId,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        (await repository.loadHistory(goalId)).first.contribution.count,
+        5,
+      );
+      await repository.saveContribution(
+        goalId: goalId,
+        count: 10,
+        today: today,
+        day: secondDay,
+        contributionId: entryId,
+      );
+      final edited = (await repository.loadHistory(goalId)).first;
+      expect(edited.id, entryId);
+      expect(edited.contribution.day, secondDay);
+      expect(edited.contribution.count, 10);
+      expect(
+        (await repository.loadAll()).first.goal.progressOn(today)!.remaining,
+        70,
+      );
+
+      await repository.deleteContribution(
+        goalId: goalId,
+        contributionId: entryId,
+      );
+      final goals = await repository.loadAll();
+      expect(goals.first.goal.progressOn(today)!.remaining, 80);
+      expect(goals.last.goal.contributions, isEmpty);
+    },
+  );
+
+  test(
     'restores a backup into an empty database without replacing a goal',
     () async {
       final database = GoalDatabase(NativeDatabase.memory());
@@ -85,9 +173,13 @@ void main() {
       CumulativeGoal(name: 'もう一つの目標', target: 40, startsOn: start),
     );
     expect(secondId, isNot(existing.id));
-    await repository.record(goalId: secondId, count: 10, today: start);
+    await repository.saveContribution(
+      goalId: secondId,
+      count: 10,
+      today: start,
+    );
     await expectLater(
-      repository.record(
+      repository.saveContribution(
         goalId: existing.id,
         count: 50,
         today: DateTime(2027, 1, 11),
@@ -95,7 +187,7 @@ void main() {
       throwsArgumentError,
     );
     await expectLater(
-      repository.record(goalId: -1, count: 1, today: start),
+      repository.saveContribution(goalId: -1, count: 1, today: start),
       throwsStateError,
     );
     final goals = await repository.loadAll();

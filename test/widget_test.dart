@@ -36,6 +36,31 @@ void main() {
 
     expect(find.text('25 / 100 回'), findsOneWidget);
     expect(find.text('残り 75 回'), findsOneWidget);
+    await tester.tap(find.text('残り回数のグラフ'));
+    await tester.pumpAndSettle();
+    expect(find.text('実績（実線） 残り 75 回'), findsOneWidget);
+    expect(find.textContaining('理想（破線）'), findsNothing);
+  });
+
+  testWidgets('shows actual and ideal remaining counts for a dated goal', (
+    tester,
+  ) async {
+    final repository = _FakeRepository()
+      ..goal = CumulativeGoal(
+        name: 'テスト用の目標',
+        target: 100,
+        startsOn: DateTime(2027, 1, 1),
+        endsOn: DateTime(2027, 1, 10),
+        contributions: [Contribution(day: DateTime(2027, 1, 2), count: 25)],
+      );
+    await tester.pumpWidget(
+      GoalTrackerApp(repository: repository, today: () => DateTime(2027, 1, 3)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('残り回数のグラフ'));
+    await tester.pumpAndSettle();
+    expect(find.text('実績（実線） 残り 75 回'), findsOneWidget);
+    expect(find.text('理想（破線） 残り 70 回'), findsOneWidget);
   });
 
   testWidgets('updates the deadline at midnight while the home stays open', (

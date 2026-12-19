@@ -50,4 +50,56 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('aggregates records by day and compares actual with ideal progress', () {
+    final goal = CumulativeGoal(
+      name: 'テスト用の目標',
+      target: 100,
+      startsOn: start,
+      endsOn: deadline,
+      contributions: [
+        Contribution(day: DateTime(2027, 1, 2), count: 5),
+        Contribution(day: DateTime(2027, 1, 5), count: 30),
+        Contribution(day: start, count: 15),
+        Contribution(day: start, count: 5),
+      ],
+    );
+    final day = DateTime(2027, 1, 3);
+    final history = goal.remainingHistoryOn(day)!;
+    expect(history.actual.map((point) => point.elapsedDays), [0, 1, 2, 3]);
+    expect(history.actual.map((point) => point.remaining), [100, 80, 75, 75]);
+    expect(history.actual.last.remaining, goal.progressOn(day)!.remaining);
+    expect(history.plannedDays, 10);
+    expect(history.idealRemaining, 70);
+  });
+
+  test('clips actual and ideal progress to a one-day deadline', () {
+    final goal = CumulativeGoal(
+      name: 'テスト用の目標',
+      target: 10,
+      startsOn: start,
+      endsOn: start,
+    );
+    expect(goal.remainingHistoryOn(DateTime(2026, 12, 31)), isNull);
+    final history = goal.remainingHistoryOn(DateTime(2027, 1, 3))!;
+    expect(history.through, calendarDay(start));
+    expect(history.actual.map((point) => point.elapsedDays), [0, 1]);
+    expect(history.actual.map((point) => point.remaining), [10, 10]);
+    expect(history.plannedDays, 1);
+    expect(history.idealRemaining, 0);
+  });
+
+  test('keeps the remainder at zero and omits the ideal for no deadline', () {
+    final goal = CumulativeGoal(
+      name: 'テスト用の目標',
+      target: 10,
+      startsOn: start,
+      contributions: [Contribution(day: start, count: 20)],
+    );
+    final history = goal.remainingHistoryOn(DateTime(2027, 1, 3))!;
+    expect(history.actual.map((point) => point.elapsedDays), [0, 1, 3]);
+    expect(history.actual.map((point) => point.remaining), [10, 0, 0]);
+    expect(history.plannedDays, isNull);
+    expect(history.idealRemaining, isNull);
+  });
 }

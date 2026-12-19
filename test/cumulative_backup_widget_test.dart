@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/data/backup/backup_files.dart';
@@ -70,6 +69,39 @@ void main() {
   });
 
   testWidgets(
+    'unlocks the backup screen after timeout and lets the user retry',
+    (tester) async {
+      final repository = _Repository();
+      final files = _Files()
+        ..openError = PlatformException(code: 'file_timeout');
+      await openBackup(tester, repository, files);
+
+      await tester.tap(find.text('バックアップを選ぶ'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('ファイルの読み込みが時間内に終わりませんでした。保存場所を確認してやり直してください。'),
+        findsOneWidget,
+      );
+      expect(repository.goal, isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('ホーム'), findsOneWidget);
+
+      files.openError = null;
+      files.selected = codec.encode(source);
+      await tester.tap(find.byTooltip('バックアップ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('バックアップを選ぶ'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('復元する'));
+      await tester.pumpAndSettle();
+      expect(find.text('残り 75 回'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'leaves the store empty after a malformed file or picker cancel',
     (tester) async {
       final repository = _Repository();
@@ -94,9 +126,13 @@ void main() {
 class _Files implements BackupFiles {
   Uint8List? selected;
   Uint8List? exported;
+  PlatformException? openError;
 
   @override
-  Future<Uint8List?> open({required String mimeType}) async => selected;
+  Future<Uint8List?> open({required String mimeType}) async {
+    if (openError case final error?) throw error;
+    return selected;
+  }
 
   @override
   Future<bool> save({

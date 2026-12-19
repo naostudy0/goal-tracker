@@ -34,6 +34,7 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
 
   Future<void> _run({
     required String failureMessage,
+    required String timeoutMessage,
     required Future<void> Function() action,
   }) async {
     if (_busy) return;
@@ -48,9 +49,12 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
     } on PlatformException catch (error) {
       if (mounted) {
         setState(() {
-          _error = error.code == 'file_too_large'
-              ? 'ファイルは1 MiB以下にしてください。'
-              : failureMessage;
+          _error = switch (error.code) {
+            'file_too_large' => 'ファイルは1 MiB以下にしてください。',
+            'file_timeout' => timeoutMessage,
+            'file_busy' => '前のファイル操作が終了するまで、少し待ってからやり直してください。',
+            _ => failureMessage,
+          };
         });
       }
     } catch (_) {
@@ -61,7 +65,8 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
   }
 
   Future<void> _export(CumulativeGoal goal) => _run(
-    failureMessage: '書き出せませんでした。保存先や空き容量を確認してください。',
+    failureMessage: '書き出せませんでした。保存先に不完全なファイルが残っていないか確認してください。',
+    timeoutMessage: '保存先から応答がありません。ファイルが残っていないか確認し、別の保存先を試してください。',
     action: () async {
       final bytes = _codec.encode(goal);
       final saved = await widget.files.save(
@@ -78,6 +83,7 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
 
   Future<void> _import() => _run(
     failureMessage: '復元できませんでした。Goal Trackerのバックアップを選んでください。',
+    timeoutMessage: 'ファイルの読み込みが時間内に終わりませんでした。保存場所を確認してやり直してください。',
     action: () async {
       final bytes = await widget.files.open(mimeType: _jsonMimeType);
       if (!mounted || bytes == null) return;

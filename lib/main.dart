@@ -1,0 +1,16 @@
+import 'package:drift_flutter/drift_flutter.dart';
+import 'package:flutter/widgets.dart';
+
+import 'app/goal_tracker_app.dart';
+import 'data/goal_database.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  final database = GoalDatabase(driftDatabase(name: 'goal_tracker'));
+  runApp(
+    GoalTrackerApp(
+      repository: DriftCumulativeGoalRepository(database),
+      today: DateTime.now,
+    ),
+  );
+}

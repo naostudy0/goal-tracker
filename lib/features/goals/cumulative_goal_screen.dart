@@ -6,6 +6,8 @@ import '../../data/backup/backup_files.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
 import '../backup/cumulative_backup_screen.dart';
+import 'contribution_editor.dart';
+import 'cumulative_history_screen.dart';
 import 'cumulative_remaining_chart.dart';
 
 class CumulativeGoalScreen extends StatefulWidget {
@@ -65,17 +67,38 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     });
   }
 
-  Future<void> _edit({SavedCumulativeGoal? savedGoal}) async {
+  Future<void> _create() async {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => _EntryDialog(
-        savedGoal: savedGoal,
-        repository: widget.repository,
-        today: widget.today,
-      ),
+      builder: (context) =>
+          _GoalForm(repository: widget.repository, today: widget.today),
     );
     if (mounted && saved == true) _reload();
+  }
+
+  Future<void> _record(SavedCumulativeGoal goal) async {
+    final saved = await showContributionEditor(
+      context,
+      repository: widget.repository,
+      savedGoal: goal,
+      today: widget.today,
+    );
+    if (mounted && saved == true) _reload();
+  }
+
+  Future<void> _openHistory(SavedCumulativeGoal goal) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CumulativeHistoryScreen(
+          repository: widget.repository,
+          savedGoal: goal,
+          today: widget.today,
+        ),
+      ),
+    );
+    if (mounted) _reload();
   }
 
   Future<void> _openBackup() async {
@@ -117,7 +140,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             }
             final goals = snapshot.data!;
             if (goals.isEmpty) {
-              return _message('目標を作って、取り組んだ回数を記録しましょう。', '最初の目標を作る', _edit);
+              return _message('目標を作って、取り組んだ回数を記録しましょう。', '最初の目標を作る', _create);
             }
             return ListView.separated(
               padding: const EdgeInsets.all(20),
@@ -128,7 +151,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   return Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: FilledButton.icon(
-                      onPressed: _edit,
+                      onPressed: _create,
                       icon: const Icon(Icons.add),
                       label: const Text('目標を追加'),
                     ),
@@ -139,7 +162,8 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                 return _GoalCard(
                   savedGoal: savedGoal,
                   referenceDay: _referenceDay,
-                  onRecord: () => _edit(savedGoal: savedGoal),
+                  onRecord: () => _record(savedGoal),
+                  onHistory: () => _openHistory(savedGoal),
                 );
               },
             );
@@ -168,11 +192,13 @@ class _GoalCard extends StatelessWidget {
     required this.savedGoal,
     required this.referenceDay,
     required this.onRecord,
+    required this.onHistory,
   });
 
   final SavedCumulativeGoal savedGoal;
   final DateTime referenceDay;
   final VoidCallback onRecord;
+  final VoidCallback onHistory;
 
   @override
   Widget build(BuildContext context) {
@@ -231,6 +257,7 @@ class _GoalCard extends StatelessWidget {
                 ],
               ),
             ],
+            TextButton(onPressed: onHistory, child: const Text('記録履歴')),
           ],
         ),
       ),
@@ -238,23 +265,17 @@ class _GoalCard extends StatelessWidget {
   }
 }
 
-class _EntryDialog extends StatefulWidget {
-  const _EntryDialog({
-    required this.savedGoal,
-    required this.repository,
-    required this.today,
-  });
+class _GoalForm extends StatefulWidget {
+  const _GoalForm({required this.repository, required this.today});
 
-  final SavedCumulativeGoal? savedGoal;
-  bool get creating => savedGoal == null;
   final CumulativeGoalRepository repository;
   final DateTime Function() today;
 
   @override
-  State<_EntryDialog> createState() => _EntryDialogState();
+  State<_GoalForm> createState() => _GoalFormState();
 }
 
-class _EntryDialogState extends State<_EntryDialog> {
+class _GoalFormState extends State<_GoalForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _count = TextEditingController();
@@ -289,22 +310,14 @@ class _EntryDialogState extends State<_EntryDialog> {
       _error = null;
     });
     try {
-      if (widget.creating) {
-        await widget.repository.create(
-          CumulativeGoal(
-            name: _name.text,
-            target: count,
-            startsOn: _startsOn,
-            endsOn: _deadline,
-          ),
-        );
-      } else {
-        await widget.repository.record(
-          goalId: widget.savedGoal!.id,
-          count: count,
-          today: widget.today(),
-        );
-      }
+      await widget.repository.create(
+        CumulativeGoal(
+          name: _name.text,
+          target: count,
+          startsOn: _startsOn,
+          endsOn: _deadline,
+        ),
+      );
     } on ArgumentError {
       _showError('目標の期間と入力内容を確認してください。');
       return;
@@ -328,70 +341,51 @@ class _EntryDialogState extends State<_EntryDialog> {
     canPop: !_saving,
     child: AlertDialog(
       scrollable: true,
-      title: Text(widget.creating ? '累積目標を作る' : '今日の回数を記録'),
+      title: const Text('累積目標を作る'),
       content: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (widget.savedGoal case final savedGoal?) ...[
-              Text(savedGoal.goal.name),
-              const SizedBox(height: 12),
-            ],
-            if (widget.creating)
-              TextFormField(
-                controller: _name,
-                enabled: !_saving,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: '目標名'),
-                validator: (text) =>
-                    (text ?? '').trim().isEmpty ? '目標名を入力してください。' : null,
-              ),
+            TextFormField(
+              controller: _name,
+              enabled: !_saving,
+              autofocus: true,
+              decoration: const InputDecoration(labelText: '目標名'),
+              validator: (text) =>
+                  (text ?? '').trim().isEmpty ? '目標名を入力してください。' : null,
+            ),
             TextFormField(
               controller: _count,
               enabled: !_saving,
-              autofocus: !widget.creating,
-              decoration: InputDecoration(
-                labelText: widget.creating ? '目標回数' : '回数',
+              decoration: const InputDecoration(
+                labelText: '目標回数',
                 suffixText: '回',
               ),
               keyboardType: TextInputType.number,
-              validator: (text) {
-                final input = text ?? '';
-                final count = RegExp(r'^[0-9]+$').hasMatch(input)
-                    ? int.tryParse(input)
-                    : null;
-                final min = widget.creating ? 1 : 0;
-                if (count == null ||
-                    count < min ||
-                    count > CumulativeGoal.maxCount) {
-                  return '$min〜999,999,999 の整数を入力してください。';
-                }
-                return null;
-              },
+              validator: (text) => validateCount(text, minimum: 1),
             ),
-            if (widget.creating)
-              Wrap(
-                children: [
-                  TextButton(
-                    onPressed: _saving ? null : _pickDeadline,
-                    child: Text(
-                      _deadline == null
-                          ? '期限を設定（任意）'
-                          : MaterialLocalizations.of(context)
-                                .formatMediumDate(_deadline!),
-                    ),
+            Wrap(
+              children: [
+                TextButton(
+                  onPressed: _saving ? null : _pickDeadline,
+                  child: Text(
+                    _deadline == null
+                        ? '期限を設定（任意）'
+                        : MaterialLocalizations.of(context)
+                              .formatMediumDate(_deadline!),
                   ),
-                  if (_deadline != null)
-                    TextButton(
-                      onPressed: _saving
-                          ? null
-                          : () => setState(() => _deadline = null),
-                      child: const Text('期限なしにする'),
-                    ),
-                ],
-              ),
+                ),
+                if (_deadline != null)
+                  TextButton(
+                    onPressed: _saving
+                        ? null
+                        : () => setState(() => _deadline = null),
+                    child: const Text('期限なしにする'),
+                  ),
+              ],
+            ),
             if (_error case final error?)
               Padding(
                 padding: const EdgeInsets.only(top: 12),

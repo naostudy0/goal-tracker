@@ -1,6 +1,7 @@
 import 'cumulative_goal.dart';
 
 typedef SavedCumulativeGoal = ({int id, CumulativeGoal goal});
+typedef SavedContribution = ({int id, Contribution contribution});
 
 abstract interface class CumulativeGoalRepository {
   Future<List<SavedCumulativeGoal>> loadAll();
@@ -11,9 +12,18 @@ abstract interface class CumulativeGoalRepository {
   /// must be atomic. Returns false if a goal already exists.
   Future<bool> restoreIntoEmpty(CumulativeGoal goal);
 
-  Future<void> record({
+  Future<List<SavedContribution>> loadHistory(int goalId);
+
+  Future<void> saveContribution({
     required int goalId,
     required int count,
     required DateTime today,
+    DateTime? day,
+    int? contributionId,
+  });
+
+  Future<void> deleteContribution({
+    required int goalId,
+    required int contributionId,
   });
 }

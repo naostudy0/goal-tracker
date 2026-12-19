@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
+import 'cumulative_remaining_chart.dart';
 
 class CumulativeGoalScreen extends StatefulWidget {
   const CumulativeGoalScreen({
@@ -137,6 +138,18 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       child: const Text('今日の回数を記録'),
                     ),
                   ],
+                  const SizedBox(height: 16),
+                  ExpansionTile(
+                    title: const Text('残り回数のグラフ'),
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
+                    children: [
+                      CumulativeRemainingChart(
+                        goal: goal,
+                        referenceDay: _referenceDay,
+                      ),
+                    ],
+                  ),
                 ],
               ],
             );

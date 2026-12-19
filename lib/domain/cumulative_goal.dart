@@ -58,7 +58,7 @@ final class CumulativeGoal {
     final total = contributions
         .where((entry) => !entry.day.isAfter(day))
         .fold(0, (total, entry) => total + entry.count);
-    final remaining = total < target ? target - total : 0;
+    final remaining = _remainingAfter(total);
     final deadline = endsOn;
     final daysLeft = deadline == null ? 0 : deadline.difference(day).inDays + 1;
     return CumulativeProgress(
@@ -69,11 +69,82 @@ final class CumulativeGoal {
     );
   }
 
+  RemainingHistory? remainingHistoryOn(DateTime referenceDate) {
+    final day = calendarDay(referenceDate);
+    if (day.isBefore(startsOn)) return null;
+
+    final deadline = endsOn;
+    final through = deadline != null && day.isAfter(deadline) ? deadline : day;
+    final elapsedDays = through.difference(startsOn).inDays + 1;
+    final plannedDays = deadline == null
+        ? null
+        : deadline.difference(startsOn).inDays + 1;
+    final countsByDay = <int, int>{};
+    for (final entry in contributions) {
+      if (entry.day.isAfter(through)) continue;
+      final offset = entry.day.difference(startsOn).inDays + 1;
+      countsByDay.update(
+        offset,
+        (total) => total + entry.count,
+        ifAbsent: () => entry.count,
+      );
+    }
+
+    final records = [RemainingPoint(elapsedDays: 0, remaining: target)];
+    var total = 0;
+    for (final offset in countsByDay.keys.toList()..sort()) {
+      total += countsByDay[offset]!;
+      final remaining = _remainingAfter(total);
+      if (remaining != records.last.remaining) {
+        records.add(RemainingPoint(elapsedDays: offset, remaining: remaining));
+      }
+    }
+    if (records.last.elapsedDays < elapsedDays) {
+      records.add(
+        RemainingPoint(
+          elapsedDays: elapsedDays,
+          remaining: _remainingAfter(total),
+        ),
+      );
+    }
+    return RemainingHistory(
+      through: through,
+      plannedDays: plannedDays,
+      actual: records,
+      idealRemaining: plannedDays == null
+          ? null
+          : target * (plannedDays - elapsedDays) / plannedDays,
+    );
+  }
+
+  int _remainingAfter(int total) => total < target ? target - total : 0;
+
   bool _includes(DateTime day) {
     final deadline = endsOn;
     return !day.isBefore(startsOn) &&
         (deadline == null || !day.isAfter(deadline));
   }
+}
+
+final class RemainingHistory {
+  RemainingHistory({
+    required this.through,
+    required this.plannedDays,
+    required List<RemainingPoint> actual,
+    required this.idealRemaining,
+  }) : actual = List.unmodifiable(actual);
+
+  final DateTime through;
+  final int? plannedDays;
+  final List<RemainingPoint> actual;
+  final double? idealRemaining;
+}
+
+final class RemainingPoint {
+  const RemainingPoint({required this.elapsedDays, required this.remaining});
+
+  final int elapsedDays;
+  final int remaining;
 }
 
 final class CumulativeProgress {

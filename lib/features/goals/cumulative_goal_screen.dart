@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/backup/backup_files.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
+import '../backup/cumulative_backup_screen.dart';
 import 'cumulative_remaining_chart.dart';
 
 class CumulativeGoalScreen extends StatefulWidget {
@@ -11,10 +13,12 @@ class CumulativeGoalScreen extends StatefulWidget {
     super.key,
     required this.repository,
     required this.today,
+    required this.backupFiles,
   });
 
   final CumulativeGoalRepository repository;
   final DateTime Function() today;
+  final BackupFiles backupFiles;
 
   @override
   State<CumulativeGoalScreen> createState() => _CumulativeGoalScreenState();
@@ -74,9 +78,31 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
+  Future<void> _openBackup() async {
+    final restored = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CumulativeBackupScreen(
+          repository: widget.repository,
+          files: widget.backupFiles,
+        ),
+      ),
+    );
+    if (mounted && restored == true) _reload();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('ホーム')),
+    appBar: AppBar(
+      title: const Text('ホーム'),
+      actions: [
+        IconButton(
+          onPressed: _openBackup,
+          tooltip: 'バックアップ',
+          icon: const Icon(Icons.save_alt),
+        ),
+      ],
+    ),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),

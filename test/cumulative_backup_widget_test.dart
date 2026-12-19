@@ -1,0 +1,163 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:goal_tracker/app/goal_tracker_app.dart';
+import 'package:goal_tracker/data/backup/backup_files.dart';
+import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
+import 'package:goal_tracker/domain/cumulative_goal.dart';
+import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
+
+void main() {
+  const codec = CumulativeBackupCodec();
+  final day = DateTime.utc(2027, 1, 1);
+  final source = CumulativeGoal(
+    name: 'テスト用の目標',
+    target: 100,
+    startsOn: day,
+    contributions: [Contribution(day: day, count: 25)],
+  );
+
+  Future<void> openBackup(
+    WidgetTester tester,
+    _Repository repository,
+    _Files files,
+  ) async {
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: repository,
+        today: () => day,
+        backupFiles: files,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('バックアップ'));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('exports only when a goal exists', (tester) async {
+    final repository = _Repository()..goal = source;
+    final files = _Files();
+    await openBackup(tester, repository, files);
+
+    expect(find.text('バックアップを選ぶ'), findsNothing);
+    await tester.tap(find.text('バックアップを書き出す'));
+    await tester.pumpAndSettle();
+    expect(find.text('バックアップを書き出しました。'), findsOneWidget);
+    expect(codec.decode(files.exported!).progressOn(day)!.remaining, 75);
+  });
+
+  testWidgets('imports only after confirmation and refreshes the home', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    final files = _Files()..selected = codec.encode(source);
+    await openBackup(tester, repository, files);
+    await tester.tap(find.text('バックアップを選ぶ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('目標1件と記録1件を復元します。'), findsOneWidget);
+    await tester.tap(find.text('キャンセル'));
+    await tester.pumpAndSettle();
+    expect(repository.goal, isNull);
+
+    await tester.tap(find.text('バックアップを選ぶ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('復元する'));
+    await tester.pumpAndSettle();
+    expect(find.text('残り 75 回'), findsOneWidget);
+    expect(repository.goal?.contributions.length, 1);
+  });
+
+  testWidgets(
+    'unlocks the backup screen after timeout and lets the user retry',
+    (tester) async {
+      final repository = _Repository();
+      final files = _Files()
+        ..openError = PlatformException(code: 'file_timeout');
+      await openBackup(tester, repository, files);
+
+      await tester.tap(find.text('バックアップを選ぶ'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('ファイルの読み込みが時間内に終わりませんでした。保存場所を確認してやり直してください。'),
+        findsOneWidget,
+      );
+      expect(repository.goal, isNull);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('ホーム'), findsOneWidget);
+
+      files.openError = null;
+      files.selected = codec.encode(source);
+      await tester.tap(find.byTooltip('バックアップ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('バックアップを選ぶ'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('復元する'));
+      await tester.pumpAndSettle();
+      expect(find.text('残り 75 回'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'leaves the store empty after a malformed file or picker cancel',
+    (tester) async {
+      final repository = _Repository();
+      final files = _Files();
+      await openBackup(tester, repository, files);
+      await tester.tap(find.text('バックアップを選ぶ'));
+      await tester.pumpAndSettle();
+      expect(repository.goal, isNull);
+
+      files.selected = Uint8List.fromList([255]);
+      await tester.tap(find.text('バックアップを選ぶ'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('復元できませんでした。Goal Trackerのバックアップを選んでください。'),
+        findsOneWidget,
+      );
+      expect(repository.goal, isNull);
+    },
+  );
+}
+
+class _Files implements BackupFiles {
+  Uint8List? selected;
+  Uint8List? exported;
+  PlatformException? openError;
+
+  @override
+  Future<Uint8List?> open({required String mimeType}) async {
+    if (openError case final error?) throw error;
+    return selected;
+  }
+
+  @override
+  Future<bool> save({
+    required String mimeType,
+    required String fileName,
+    required Uint8List contents,
+  }) async {
+    exported = contents;
+    return true;
+  }
+}
+
+class _Repository implements CumulativeGoalRepository {
+  CumulativeGoal? goal;
+
+  @override
+  Future<CumulativeGoal?> load() async => goal;
+
+  @override
+  Future<void> create(CumulativeGoal value) async {
+    if (goal != null) throw StateError('Goal already exists.');
+    goal = value;
+  }
+
+  @override
+  Future<void> record({required int count, required DateTime today}) =>
+      throw UnimplementedError();
+}

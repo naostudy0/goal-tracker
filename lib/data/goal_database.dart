@@ -41,32 +41,52 @@ class GoalDatabase extends _$GoalDatabase {
 class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
   DriftCumulativeGoalRepository(this._database);
 
-  static const _prototypeGoalId = 1;
   final GoalDatabase _database;
 
   @override
-  Future<CumulativeGoal?> load() => _database.transaction(() async {
-    final goal = await _findGoal();
-    if (goal == null) return null;
-    final entries = await (_database.select(
-      _database.contributions,
-    )..where((table) => table.goalId.equals(goal.id))).get();
-    return _toDomain(
-      goal,
-      entries.map(
-        (entry) =>
+  Future<List<SavedCumulativeGoal>> loadAll() =>
+      _database.transaction(() async {
+        final goals = await (_database.select(
+          _database.goals,
+        )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
+        if (goals.isEmpty) return [];
+
+        final entries = await (_database.select(
+          _database.contributions,
+        )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
+        final byGoal = <int, List<Contribution>>{};
+        for (final entry in entries) {
+          (byGoal[entry.goalId] ??= []).add(
             Contribution(day: DateTime.parse(entry.day), count: entry.count),
-      ),
-    );
-  });
+          );
+        }
+        return [
+          for (final goal in goals)
+            (id: goal.id, goal: _toDomain(goal, byGoal[goal.id] ?? const [])),
+        ];
+      });
 
   @override
-  Future<void> create(CumulativeGoal goal) => _database.transaction(() async {
-    await _database
+  Future<int> create(CumulativeGoal goal) =>
+      _database.transaction(() => _insertGoal(goal));
+
+  @override
+  Future<bool> restoreIntoEmpty(CumulativeGoal goal) =>
+      _database.transaction(() async {
+        final existing = await (_database.select(
+          _database.goals,
+        )..limit(1)).getSingleOrNull();
+        if (existing != null) return false;
+        await _insertGoal(goal);
+        return true;
+      });
+
+  Future<int> _insertGoal(CumulativeGoal goal) async {
+    // The existing INTEGER PRIMARY KEY already supports rowid allocation.
+    final goalId = await _database
         .into(_database.goals)
         .insert(
           GoalsCompanion.insert(
-            id: const Value(_prototypeGoalId),
             name: goal.name,
             target: goal.target,
             startsOn: _dateText(goal.startsOn),
@@ -74,23 +94,24 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
           ),
         );
     for (final entry in goal.contributions) {
-      await _insertContribution(_prototypeGoalId, entry);
+      await _insertContribution(goalId, entry);
     }
-  });
+    return goalId;
+  }
 
   @override
-  Future<void> record({required int count, required DateTime today}) =>
-      _database.transaction(() async {
-        final row = await _findGoal();
-        if (row == null) throw StateError('A goal must be created first.');
-        final entry = _toDomain(row)
-            .newContribution(count: count, today: today);
-        await _insertContribution(row.id, entry);
-      });
-
-  Future<StoredGoal?> _findGoal() => (_database.select(
-    _database.goals,
-  )..where((table) => table.id.equals(_prototypeGoalId))).getSingleOrNull();
+  Future<void> record({
+    required int goalId,
+    required int count,
+    required DateTime today,
+  }) => _database.transaction(() async {
+    final row = await (_database.select(
+      _database.goals,
+    )..where((table) => table.id.equals(goalId))).getSingleOrNull();
+    if (row == null) throw StateError('A goal must be created first.');
+    final entry = _toDomain(row).newContribution(count: count, today: today);
+    await _insertContribution(row.id, entry);
+  });
 
   CumulativeGoal _toDomain(
     StoredGoal row, [

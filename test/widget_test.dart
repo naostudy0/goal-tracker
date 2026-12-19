@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
-import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_cumulative_goal_repository.dart';
 
 void main() {
   testWidgets('creates a goal and records today’s contribution', (
@@ -10,7 +11,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       GoalTrackerApp(
-        repository: _FakeRepository(),
+        repository: FakeCumulativeGoalRepository(),
         today: () => DateTime(2027, 1, 1),
       ),
     );
@@ -42,17 +43,62 @@ void main() {
     expect(find.textContaining('理想（破線）'), findsNothing);
   });
 
+  testWidgets('adds another cumulative goal and records against its own card', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final day = DateTime(2027, 1, 1);
+    final repository = FakeCumulativeGoalRepository([
+      CumulativeGoal(name: 'スクワット', target: 100, startsOn: day),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(repository: repository, today: () => day),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('目標を追加'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).at(0), '腕立て伏せ');
+    await tester.enterText(find.byType(TextFormField).at(1), '40');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    final otherCard = find.ancestor(
+      of: find.text('腕立て伏せ'),
+      matching: find.byType(Card),
+    );
+    await tester.tap(
+      find.descendant(of: otherCard, matching: find.text('今日の回数を記録')),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '10');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('残り 100 回'), findsOneWidget);
+    expect(find.text('残り 30 回'), findsOneWidget);
+    await tester.tap(
+      find.descendant(of: otherCard, matching: find.text('残り回数のグラフ')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('実績（実線） 残り 30 回'), findsOneWidget);
+    expect(find.text('実績（実線） 残り 100 回'), findsNothing);
+  });
+
   testWidgets('shows actual and ideal remaining counts for a dated goal', (
     tester,
   ) async {
-    final repository = _FakeRepository()
-      ..goal = CumulativeGoal(
+    final repository = FakeCumulativeGoalRepository([
+      CumulativeGoal(
         name: 'テスト用の目標',
         target: 100,
         startsOn: DateTime(2027, 1, 1),
         endsOn: DateTime(2027, 1, 10),
         contributions: [Contribution(day: DateTime(2027, 1, 2), count: 25)],
-      );
+      ),
+    ]);
     await tester.pumpWidget(
       GoalTrackerApp(repository: repository, today: () => DateTime(2027, 1, 3)),
     );
@@ -67,13 +113,14 @@ void main() {
     tester,
   ) async {
     var now = DateTime(2027, 1, 1, 23, 59, 58);
-    final repository = _FakeRepository()
-      ..goal = CumulativeGoal(
+    final repository = FakeCumulativeGoalRepository([
+      CumulativeGoal(
         name: 'テスト用の目標',
         target: 100,
         startsOn: DateTime(2027, 1, 1),
         endsOn: DateTime(2027, 1, 1),
-      );
+      ),
+    ]);
     await tester.pumpWidget(
       GoalTrackerApp(repository: repository, today: () => now),
     );
@@ -91,29 +138,4 @@ void main() {
     expect(find.text('残り 100 回'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
-}
-
-class _FakeRepository implements CumulativeGoalRepository {
-  CumulativeGoal? goal;
-
-  @override
-  Future<CumulativeGoal?> load() async => goal;
-
-  @override
-  Future<void> create(CumulativeGoal value) async => goal = value;
-
-  @override
-  Future<void> record({required int count, required DateTime today}) async {
-    final current = goal!;
-    goal = CumulativeGoal(
-      name: current.name,
-      target: current.target,
-      startsOn: current.startsOn,
-      endsOn: current.endsOn,
-      contributions: [
-        ...current.contributions,
-        current.newContribution(count: count, today: today),
-      ],
-    );
-  }
 }

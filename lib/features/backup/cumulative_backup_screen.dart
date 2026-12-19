@@ -23,13 +23,14 @@ class CumulativeBackupScreen extends StatefulWidget {
 class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
   static const _codec = CumulativeBackupCodec();
   static const _jsonMimeType = 'application/json';
-  late Future<CumulativeGoal?> _goal = widget.repository.load();
+  late Future<List<SavedCumulativeGoal>> _goals = widget.repository.loadAll();
+  int? _selectedGoalId;
   bool _busy = false;
   String? _error;
 
   void _reload() {
-    final pending = widget.repository.load();
-    setState(() => _goal = pending);
+    final pending = widget.repository.loadAll();
+    setState(() => _goals = pending);
   }
 
   Future<void> _run({
@@ -107,16 +108,13 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
         ),
       );
       if (!mounted || confirmed != true) return;
-      if (await widget.repository.load() != null) {
+      if (!await widget.repository.restoreIntoEmpty(goal)) {
         if (mounted) {
           _reload();
           setState(() => _error = '既存の目標があるため復元できません。');
         }
         return;
       }
-      // Creating the singleton goal and inserting its records share one
-      // transaction. A competing create fails on the singleton primary key.
-      await widget.repository.create(goal);
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context, true);
@@ -130,22 +128,47 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
     child: Scaffold(
       appBar: AppBar(title: const Text('バックアップ')),
       body: FutureBuilder(
-        future: _goal,
+        future: _goals,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
+          final goals = snapshot.data ?? const <SavedCumulativeGoal>[];
+          final selected = goals.length == 1
+              ? goals.single
+              : goals.where((item) => item.id == _selectedGoalId).firstOrNull;
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
               if (snapshot.hasError) ...[
                 const Text('目標を読み込めませんでした。'),
                 TextButton(onPressed: _reload, child: const Text('やり直す')),
-              ] else if (snapshot.data case final goal?) ...[
+              ] else if (goals.isNotEmpty) ...[
                 const Text('保存するJSONファイルには、目標名と記録が暗号化されずに含まれます。'),
                 const SizedBox(height: 12),
+                if (goals.length > 1)
+                  DropdownButton<int>(
+                    isExpanded: true,
+                    hint: const Text('書き出す目標を選ぶ'),
+                    value: selected?.id,
+                    items: [
+                      for (final item in goals)
+                        DropdownMenuItem(
+                          value: item.id,
+                          child: Text(
+                            '${item.goal.name}（${item.goal.target} 回）',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (value) => setState(() => _selectedGoalId = value),
+                  ),
                 FilledButton(
-                  onPressed: _busy ? null : () => _export(goal),
+                  onPressed: _busy || selected == null
+                      ? null
+                      : () => _export(selected.goal),
                   child: const Text('バックアップを書き出す'),
                 ),
                 const Text('復元は目標がないときに利用できます。'),

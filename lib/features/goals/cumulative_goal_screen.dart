@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cumulative_goal.dart';
@@ -20,23 +22,41 @@ class CumulativeGoalScreen extends StatefulWidget {
 class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Future<CumulativeGoal?> _goal = widget.repository.load();
   late final AppLifecycleListener _lifecycle;
+  late Timer _midnightTimer;
+  late DateTime _referenceDay;
 
   @override
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _reload);
+    _updateDayAndScheduleRefresh();
   }
 
   @override
   void dispose() {
+    _midnightTimer.cancel();
     _lifecycle.dispose();
     super.dispose();
   }
 
+  void _updateDayAndScheduleRefresh() {
+    final now = widget.today();
+    _referenceDay = calendarDay(now);
+    final nextMidnight = now.isUtc
+        ? DateTime.utc(now.year, now.month, now.day + 1)
+        : DateTime(now.year, now.month, now.day + 1);
+    _midnightTimer = Timer(
+      nextMidnight.difference(now),
+      () => setState(_updateDayAndScheduleRefresh),
+    );
+  }
+
   void _reload() {
     final pending = widget.repository.load();
+    _midnightTimer.cancel();
     setState(() {
       _goal = pending;
+      _updateDayAndScheduleRefresh();
     });
   }
 
@@ -76,10 +96,9 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                 () => _edit(creating: true),
               );
             }
-            final day = calendarDay(widget.today());
-            final progress = goal.progressOn(day);
+            final progress = goal.progressOn(_referenceDay);
             final deadline = goal.endsOn;
-            final expired = deadline != null && day.isAfter(deadline);
+            final expired = deadline != null && _referenceDay.isAfter(deadline);
             return ListView(
               padding: const EdgeInsets.all(20),
               children: [

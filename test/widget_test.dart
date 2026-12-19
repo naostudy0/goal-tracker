@@ -37,6 +37,35 @@ void main() {
     expect(find.text('25 / 100 回'), findsOneWidget);
     expect(find.text('残り 75 回'), findsOneWidget);
   });
+
+  testWidgets('updates the deadline at midnight while the home stays open', (
+    tester,
+  ) async {
+    var now = DateTime(2027, 1, 1, 23, 59, 58);
+    final repository = _FakeRepository()
+      ..goal = CumulativeGoal(
+        name: 'テスト用の目標',
+        target: 100,
+        startsOn: DateTime(2027, 1, 1),
+        endsOn: DateTime(2027, 1, 1),
+      );
+    await tester.pumpWidget(
+      GoalTrackerApp(repository: repository, today: () => now),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('今日の回数を記録'), findsOneWidget);
+    expect(find.text('目安は1日 100 回'), findsOneWidget);
+
+    now = DateTime(2027, 1, 2);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(find.text('期限を過ぎました。'), findsOneWidget);
+    expect(find.text('今日の回数を記録'), findsNothing);
+    expect(find.text('目安は1日 100 回'), findsNothing);
+    expect(find.text('残り 100 回'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 class _FakeRepository implements CumulativeGoalRepository {

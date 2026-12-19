@@ -25,7 +25,7 @@ class CumulativeGoalScreen extends StatefulWidget {
 }
 
 class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
-  late Future<CumulativeGoal?> _goal = widget.repository.load();
+  late Future<List<SavedCumulativeGoal>> _goals = widget.repository.loadAll();
   late final AppLifecycleListener _lifecycle;
   late Timer _midnightTimer;
   late DateTime _referenceDay;
@@ -57,20 +57,20 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   void _reload() {
-    final pending = widget.repository.load();
+    final pending = widget.repository.loadAll();
     _midnightTimer.cancel();
     setState(() {
-      _goal = pending;
+      _goals = pending;
       _updateDayAndScheduleRefresh();
     });
   }
 
-  Future<void> _edit({required bool creating}) async {
+  Future<void> _edit({SavedCumulativeGoal? savedGoal}) async {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (context) => _EntryDialog(
-        creating: creating,
+        savedGoal: savedGoal,
         repository: widget.repository,
         today: widget.today,
       ),
@@ -106,8 +106,8 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: FutureBuilder<CumulativeGoal?>(
-          future: _goal,
+        child: FutureBuilder<List<SavedCumulativeGoal>>(
+          future: _goals,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const CircularProgressIndicator();
@@ -115,69 +115,33 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             if (snapshot.hasError) {
               return _message('目標を読み込めませんでした。', 'やり直す', _reload);
             }
-            final goal = snapshot.data;
-            if (goal == null) {
-              return _message(
-                '目標を作って、取り組んだ回数を記録しましょう。',
-                '最初の目標を作る',
-                () => _edit(creating: true),
-              );
+            final goals = snapshot.data!;
+            if (goals.isEmpty) {
+              return _message('目標を作って、取り組んだ回数を記録しましょう。', '最初の目標を作る', _edit);
             }
-            final progress = goal.progressOn(_referenceDay);
-            final deadline = goal.endsOn;
-            final expired = deadline != null && _referenceDay.isAfter(deadline);
-            return ListView(
+            return ListView.separated(
               padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  goal.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                if (deadline != null)
-                  Text(
-                    '期限 ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
-                  ),
-                const SizedBox(height: 16),
-                if (progress == null)
-                  const Text('目標の開始前です。')
-                else ...[
-                  Text('${progress.total} / ${goal.target} 回'),
-                  const SizedBox(height: 8),
-                  LinearProgressIndicator(
-                    value: progress.ratio.clamp(0, 1).toDouble(),
-                    semanticsLabel: '達成率',
-                    semanticsValue:
-                        '${(progress.ratio * 100).toStringAsFixed(1)}%',
-                  ),
-                  const SizedBox(height: 8),
-                  Text('達成率 ${(progress.ratio * 100).toStringAsFixed(1)}%'),
-                  Text('残り ${progress.remaining} 回'),
-                  if (progress.remaining == 0) const Text('達成しました'),
-                  if (progress.dailyPace case final pace? when pace > 0)
-                    Text('目安は1日 $pace 回'),
-                  if (expired)
-                    const Text('期限を過ぎました。')
-                  else ...[
-                    const SizedBox(height: 20),
-                    FilledButton(
-                      onPressed: () => _edit(creating: false),
-                      child: const Text('今日の回数を記録'),
+              itemCount: goals.length + 1,
+              separatorBuilder: (context, index) => const SizedBox(height: 12),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FilledButton.icon(
+                      onPressed: _edit,
+                      icon: const Icon(Icons.add),
+                      label: const Text('目標を追加'),
                     ),
-                  ],
-                  const SizedBox(height: 16),
-                  ExpansionTile(
-                    title: const Text('残り回数のグラフ'),
-                    tilePadding: EdgeInsets.zero,
-                    childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
-                    children: [
-                      CumulativeRemainingChart(
-                        goal: goal,
-                        referenceDay: _referenceDay,
-                      ),
-                    ],
-                  ),
-                ],
-              ],
+                  );
+                }
+
+                final savedGoal = goals[index - 1];
+                return _GoalCard(
+                  savedGoal: savedGoal,
+                  referenceDay: _referenceDay,
+                  onRecord: () => _edit(savedGoal: savedGoal),
+                );
+              },
             );
           },
         ),
@@ -199,14 +163,90 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       );
 }
 
+class _GoalCard extends StatelessWidget {
+  const _GoalCard({
+    required this.savedGoal,
+    required this.referenceDay,
+    required this.onRecord,
+  });
+
+  final SavedCumulativeGoal savedGoal;
+  final DateTime referenceDay;
+  final VoidCallback onRecord;
+
+  @override
+  Widget build(BuildContext context) {
+    final goal = savedGoal.goal;
+    final progress = goal.progressOn(referenceDay);
+    final deadline = goal.endsOn;
+    final expired = deadline != null && referenceDay.isAfter(deadline);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(goal.name, style: Theme.of(context).textTheme.headlineSmall),
+            if (deadline != null)
+              Text(
+                '期限 ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
+              ),
+            const SizedBox(height: 16),
+            if (progress == null)
+              const Text('目標の開始前です。')
+            else ...[
+              Text('${progress.total} / ${goal.target} 回'),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: progress.ratio.clamp(0, 1).toDouble(),
+                semanticsLabel: '達成率',
+                semanticsValue: '${(progress.ratio * 100).toStringAsFixed(1)}%',
+              ),
+              const SizedBox(height: 8),
+              Text('達成率 ${(progress.ratio * 100).toStringAsFixed(1)}%'),
+              Text('残り ${progress.remaining} 回'),
+              if (progress.remaining == 0) const Text('達成しました'),
+              if (progress.dailyPace case final pace? when pace > 0)
+                Text('目安は1日 $pace 回'),
+              if (expired)
+                const Text('期限を過ぎました。')
+              else ...[
+                const SizedBox(height: 20),
+                FilledButton(
+                  onPressed: onRecord,
+                  child: const Text('今日の回数を記録'),
+                ),
+              ],
+              const SizedBox(height: 16),
+              ExpansionTile(
+                key: PageStorageKey(savedGoal.id),
+                title: const Text('残り回数のグラフ'),
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
+                children: [
+                  CumulativeRemainingChart(
+                    goal: goal,
+                    referenceDay: referenceDay,
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _EntryDialog extends StatefulWidget {
   const _EntryDialog({
-    required this.creating,
+    required this.savedGoal,
     required this.repository,
     required this.today,
   });
 
-  final bool creating;
+  final SavedCumulativeGoal? savedGoal;
+  bool get creating => savedGoal == null;
   final CumulativeGoalRepository repository;
   final DateTime Function() today;
 
@@ -259,7 +299,11 @@ class _EntryDialogState extends State<_EntryDialog> {
           ),
         );
       } else {
-        await widget.repository.record(count: count, today: widget.today());
+        await widget.repository.record(
+          goalId: widget.savedGoal!.id,
+          count: count,
+          today: widget.today(),
+        );
       }
     } on ArgumentError {
       _showError('目標の期間と入力内容を確認してください。');
@@ -291,6 +335,10 @@ class _EntryDialogState extends State<_EntryDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.savedGoal case final savedGoal?) ...[
+              Text(savedGoal.goal.name),
+              const SizedBox(height: 12),
+            ],
             if (widget.creating)
               TextFormField(
                 controller: _name,

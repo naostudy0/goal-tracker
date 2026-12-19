@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/backup/backup_files.dart';
 import '../domain/cumulative_goal_repository.dart';
 import '../features/goals/cumulative_goal_screen.dart';
 
@@ -8,10 +9,12 @@ class GoalTrackerApp extends StatelessWidget {
     super.key,
     required this.repository,
     required this.today,
+    this.backupFiles = const AndroidBackupFiles(),
   });
 
   final CumulativeGoalRepository repository;
   final DateTime Function() today;
+  final BackupFiles backupFiles;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +29,11 @@ class GoalTrackerApp extends StatelessWidget {
         brightness: Brightness.dark,
         colorSchemeSeed: seedColor,
       ),
-      home: CumulativeGoalScreen(repository: repository, today: today),
+      home: CumulativeGoalScreen(
+        repository: repository,
+        today: today,
+        backupFiles: backupFiles,
+      ),
     );
   }
 }

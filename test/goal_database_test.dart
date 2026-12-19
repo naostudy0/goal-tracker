@@ -2,10 +2,43 @@ import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
 import 'package:goal_tracker/data/goal_database.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 
 void main() {
+  test(
+    'restores a backup into an empty database without replacing a goal',
+    () async {
+      final database = GoalDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final repository = DriftCumulativeGoalRepository(database);
+      const codec = CumulativeBackupCodec();
+      final day = DateTime.utc(2027, 1, 1);
+      final archived = CumulativeGoal(
+        name: '復元用の目標',
+        target: 100,
+        startsOn: day,
+        contributions: [Contribution(day: day, count: 25)],
+      );
+
+      await repository.create(codec.decode(codec.encode(archived)));
+
+      final other = CumulativeGoal(
+        name: '別の目標',
+        target: 80,
+        startsOn: day,
+        contributions: [Contribution(day: day, count: 60)],
+      );
+      await expectLater(repository.create(other), throwsA(isA<Exception>()));
+
+      final restored = (await repository.load())!;
+      expect(restored.name, archived.name);
+      expect(restored.contributions.single.count, 25);
+      expect(restored.progressOn(day)!.remaining, 75);
+    },
+  );
+
   test('reopens saved contributions after closing the database', () async {
     final directory = await Directory.systemTemp.createTemp(
       'goal-tracker-test-',

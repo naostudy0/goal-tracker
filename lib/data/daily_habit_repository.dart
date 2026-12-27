@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/calendar_day.dart';
 import '../domain/daily_habit.dart';
 import '../domain/daily_habit_repository.dart';
+import '../domain/goal_library.dart';
 import 'goal_database.dart';
 
 class DriftDailyHabitRepository implements DailyHabitRepository {
@@ -56,6 +57,7 @@ class DriftDailyHabitRepository implements DailyHabitRepository {
     required DateTime today,
     required bool? performed,
   }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.habit, habitId);
     final row = await (_database.select(
       _database.dailyHabits,
     )..where((table) => table.id.equals(habitId))).getSingleOrNull();

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../domain/cumulative_goal.dart';
 import '../domain/cumulative_goal_repository.dart';
+import '../domain/goal_library.dart';
 
 part 'goal_database.g.dart';
 
@@ -91,6 +92,18 @@ class Measurements extends Table {
   IntColumn get value => integer()();
 }
 
+@DataClassName('StoredGoalProfile')
+class GoalProfiles extends Table {
+  TextColumn get kind => text()();
+  IntColumn get goalId => integer()();
+  TextColumn get description => text().nullable()();
+  TextColumn get reason => text().nullable()();
+  TextColumn get closedOn => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {kind, goalId};
+}
+
 @DriftDatabase(
   tables: [
     Goals,
@@ -102,13 +115,14 @@ class Measurements extends Table {
     ManualActivities,
     LatestValueGoals,
     Measurements,
+    GoalProfiles,
   ],
 )
 class GoalDatabase extends _$GoalDatabase {
   GoalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -126,9 +140,19 @@ class GoalDatabase extends _$GoalDatabase {
         await migrator.createTable(latestValueGoals);
         await migrator.createTable(measurements);
       }
+      if (from < 6) await migrator.createTable(goalProfiles);
     }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<void> requireOpenGoal(GoalKind kind, int id) async {
+    final profile =
+        await (select(goalProfiles)..where(
+              (row) => row.kind.equals(kind.name) & row.goalId.equals(id),
+            ))
+            .getSingleOrNull();
+    if (profile?.closedOn != null) throw StateError('The goal is closed.');
+  }
 
   Future<bool> hasGoals() async {
     for (final table in <TableInfo<Table, DataClass>>[
@@ -227,6 +251,7 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
     required DateTime? endsOn,
     required DateTime today,
   }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.cumulative, goalId);
     final row = await (_database.select(
       _database.goals,
     )..where((table) => table.id.equals(goalId))).getSingleOrNull();
@@ -287,6 +312,7 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
     DateTime? day,
     int? contributionId,
   }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.cumulative, goalId);
     final row = await (_database.select(
       _database.goals,
     )..where((table) => table.id.equals(goalId))).getSingleOrNull();
@@ -314,14 +340,15 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
   Future<void> deleteContribution({
     required int goalId,
     required int contributionId,
-  }) async {
+  }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.cumulative, goalId);
     final deleted =
         await (_database.delete(_database.contributions)..where(
               (table) => _matchesContribution(table, goalId, contributionId),
             ))
             .go();
     if (deleted == 0) throw StateError('Contribution not found.');
-  }
+  });
 
   Expression<bool> _matchesContribution(
     Contributions table,

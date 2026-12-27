@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_goal_library.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
 import 'support/fake_manual_goal_repository.dart';
@@ -18,6 +19,7 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: repository,
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         today: () => DateTime.utc(2027, 1, 3),
       ),
     );

@@ -6,6 +6,7 @@ import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_goal_library.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
 import 'support/fake_manual_goal_repository.dart';
@@ -31,6 +32,7 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         repository: repository,
         today: () => day,
         backupFiles: files,
@@ -116,7 +118,7 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('ホーム'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'ホーム'), findsOneWidget);
 
       files.openError = null;
       files.selected = codec.encode(source);

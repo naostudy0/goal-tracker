@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/calendar_day.dart';
 import '../domain/manual_goal.dart';
 import '../domain/manual_goal_repository.dart';
+import '../domain/goal_library.dart';
 import 'goal_database.dart';
 
 class DriftManualGoalRepository implements ManualGoalRepository {
@@ -75,6 +76,7 @@ class DriftManualGoalRepository implements ManualGoalRepository {
     required DateTime today,
     int? activityId,
   }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.manual, goalId);
     _goal(await _findGoal(goalId)).recordActivity(activity, today: today);
     final values = _activityValues(goalId, activity);
     if (activityId == null) {
@@ -91,18 +93,17 @@ class DriftManualGoalRepository implements ManualGoalRepository {
   });
 
   @override
-  Future<void> deleteActivity({
-    required int goalId,
-    required int activityId,
-  }) async {
-    final deleted =
-        await (_database.delete(_database.manualActivities)..where(
-              (table) =>
-                  table.goalId.equals(goalId) & table.id.equals(activityId),
-            ))
-            .go();
-    if (deleted == 0) throw StateError('Activity not found.');
-  }
+  Future<void> deleteActivity({required int goalId, required int activityId}) =>
+      _database.transaction(() async {
+        await _database.requireOpenGoal(GoalKind.manual, goalId);
+        final deleted =
+            await (_database.delete(_database.manualActivities)..where(
+                  (table) =>
+                      table.goalId.equals(goalId) & table.id.equals(activityId),
+                ))
+                .go();
+        if (deleted == 0) throw StateError('Activity not found.');
+      });
 
   @override
   Future<void> setAchievement({
@@ -110,6 +111,7 @@ class DriftManualGoalRepository implements ManualGoalRepository {
     required DateTime? day,
     required DateTime today,
   }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.manual, goalId);
     final existing = _goal(await _findGoal(goalId));
     final changed = existing.withAchievement(day, today: today);
     if (identical(existing, changed)) return;

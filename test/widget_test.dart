@@ -4,6 +4,7 @@ import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_goal_library.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
 import 'support/fake_manual_goal_repository.dart';
@@ -28,10 +29,13 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         repository: repository,
         today: () => today,
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('記録履歴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
     await tester.pumpAndSettle();
@@ -69,6 +73,7 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         repository: FakeCumulativeGoalRepository(),
         today: () => DateTime(2027, 1, 1),
       ),
@@ -95,6 +100,8 @@ void main() {
 
     expect(find.text('25 / 100 回'), findsOneWidget);
     expect(find.text('残り 75 回'), findsOneWidget);
+    await tester.ensureVisible(find.text('残り回数のグラフ'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     expect(find.text('実績（実線） 残り 75 回'), findsOneWidget);
@@ -117,6 +124,7 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         repository: repository,
         today: () => day,
       ),
@@ -168,10 +176,13 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         repository: repository,
         today: () => DateTime(2027, 1, 3),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
@@ -196,6 +207,7 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         repository: repository,
         today: () => now,
       ),
@@ -237,6 +249,7 @@ void main() {
           habitRepository: FakeDailyHabitRepository(),
           manualRepository: FakeManualGoalRepository(),
           latestRepository: FakeLatestValueRepository(),
+          library: FakeGoalLibrary(),
           repository: repository,
           today: () => DateTime(2027, 1, 4),
         ),

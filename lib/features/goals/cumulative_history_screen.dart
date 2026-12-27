@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cumulative_goal_repository.dart';
@@ -9,11 +10,15 @@ class CumulativeHistoryScreen extends StatefulWidget {
     required this.repository,
     required this.savedGoal,
     required this.today,
+    required this.referenceDay,
+    this.readOnly = false,
   });
 
   final CumulativeGoalRepository repository;
   final SavedCumulativeGoal savedGoal;
   final DateTime Function() today;
+  final ValueListenable<DateTime> referenceDay;
+  final bool readOnly;
 
   @override
   State<CumulativeHistoryScreen> createState() =>
@@ -100,28 +105,35 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
                             ),
                           ),
                           subtitle: Text('${entry.contribution.count} 回'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => _edit(entry),
+                          trailing: widget.readOnly
+                              ? null
+                              : const Icon(Icons.chevron_right),
+                          onTap: widget.readOnly ? null : () => _edit(entry),
                         );
                       },
                     );
                   },
                 ),
               ),
-              if (!lastRecordableDay(
-                goal,
-                widget.today(),
-              ).isBefore(goal.startsOn))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  child: SafeArea(
-                    top: false,
-                    child: FilledButton.icon(
-                      onPressed: _edit,
-                      icon: const Icon(Icons.add),
-                      label: const Text('記録を追加'),
-                    ),
-                  ),
+              if (!widget.readOnly)
+                ValueListenableBuilder(
+                  valueListenable: widget.referenceDay,
+                  builder: (context, day, _) {
+                    if (lastRecordableDay(goal, day).isBefore(goal.startsOn)) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                      child: SafeArea(
+                        top: false,
+                        child: FilledButton.icon(
+                          onPressed: _edit,
+                          icon: const Icon(Icons.add),
+                          label: const Text('記録を追加'),
+                        ),
+                      ),
+                    );
+                  },
                 ),
             ],
           ),

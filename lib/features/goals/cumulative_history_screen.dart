@@ -220,7 +220,6 @@ class _MonthCalendar extends StatelessWidget {
       day: day,
       count: count,
       today: day == today,
-      inPeriod: inPeriod,
       onTap: inPeriod && onEdit != null ? () => onEdit!(day, count) : null,
     );
   }
@@ -231,14 +230,12 @@ class _CalendarDay extends StatelessWidget {
     required this.day,
     required this.count,
     required this.today,
-    required this.inPeriod,
     required this.onTap,
   });
 
   final DateTime day;
   final int? count;
   final bool today;
-  final bool inPeriod;
   final VoidCallback? onTap;
 
   @override
@@ -248,20 +245,30 @@ class _CalendarDay extends StatelessWidget {
     final dates = MaterialLocalizations.of(context);
     final value = count;
     final date = dates.formatFullDate(day);
+    final editable = onTap != null;
+    final background = switch ((editable, value)) {
+      (true, null) => colors.surfaceContainerHigh,
+      (true, _) => colors.secondaryContainer,
+      (false, null) => colors.surface,
+      (false, _) => colors.surfaceContainerHigh,
+    };
+    final description = value == null ? '未記録' : '$value 回';
     return Semantics(
-      label: value == null ? '$date、未記録' : '$date、$value 回',
-      button: onTap != null,
+      label: editable ? '$date、$description' : '$date、$description、入力不可',
+      button: editable,
       onTap: onTap,
       excludeSemantics: true,
       child: Padding(
         padding: const EdgeInsets.all(2),
         child: Material(
-          color: value == null ? colors.surface : colors.secondaryContainer,
+          color: background,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(8),
-            side: BorderSide(
-              color: today ? colors.primary : colors.outlineVariant,
-            ),
+            side: editable
+                ? BorderSide(
+                    color: today ? colors.primary : colors.outlineVariant,
+                  )
+                : BorderSide.none,
           ),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -278,9 +285,9 @@ class _CalendarDay extends StatelessWidget {
                     Text(
                       dates.formatDecimal(day.day),
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: inPeriod || value != null
+                        color: editable || value != null
                             ? colors.onSurface
-                            : colors.onSurfaceVariant,
+                            : colors.outline,
                         fontWeight: today ? FontWeight.bold : null,
                       ),
                     ),
@@ -290,7 +297,9 @@ class _CalendarDay extends StatelessWidget {
                         child: Text(
                           '$value 回',
                           style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.onSecondaryContainer,
+                            color: editable
+                                ? colors.onSecondaryContainer
+                                : colors.onSurface,
                           ),
                         ),
                       ),

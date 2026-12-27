@@ -39,6 +39,38 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
     await tester.pumpAndSettle();
+    Material cellFor(DateTime day) {
+      final loc = MaterialLocalizations.of(tester.element(find.text('記録履歴')));
+      final date = loc.formatFullDate(day);
+      final cell = find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            (widget.properties.label ?? '').startsWith('$date、'),
+      );
+      return tester.widget<Material>(
+        find.descendant(of: cell, matching: find.byType(Material)),
+      );
+    }
+
+    final available = cellFor(DateTime.utc(2027, 1, 2));
+    final unavailable = cellFor(DateTime.utc(2027, 1, 4));
+    expect(available.color, isNot(unavailable.color));
+    expect(
+      (available.shape! as RoundedRectangleBorder).side,
+      isNot(BorderSide.none),
+    );
+    expect(
+      (unavailable.shape! as RoundedRectangleBorder).side,
+      BorderSide.none,
+    );
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            (widget.properties.label ?? '').endsWith('未記録、入力不可'),
+      ),
+      findsWidgets,
+    );
     expect(find.text('25 回'), findsOneWidget);
     await tester.tap(find.text('25 回'));
     await tester.pumpAndSettle();

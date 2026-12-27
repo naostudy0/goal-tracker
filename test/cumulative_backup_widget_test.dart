@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
+import 'support/fake_manual_goal_repository.dart';
 
 void main() {
   const codec = CumulativeBackupCodec();
@@ -27,6 +28,7 @@ void main() {
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
         repository: repository,
         today: () => day,
         backupFiles: files,

@@ -43,6 +43,9 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
   Future<int> create(CumulativeGoal goal) async => _insert(goal);
 
   @override
+  Future<bool> canRestoreIntoEmpty() async => _goals.isEmpty;
+
+  @override
   Future<bool> restoreIntoEmpty(CumulativeGoal goal) async {
     if (_goals.isNotEmpty) return false;
     _insert(goal);

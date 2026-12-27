@@ -30,6 +30,8 @@ void main() {
             contributions: [Contribution(day: start, count: 5)],
           ).revise(target: 50, endsOn: deadline, today: start),
         );
+        await old.customStatement('DROP TABLE manual_activities');
+        await old.customStatement('DROP TABLE manual_goals');
         await old.customStatement('DROP TABLE daily_habit_checks');
         await old.customStatement('DROP TABLE daily_habits');
         await old.customStatement('PRAGMA user_version = 2');

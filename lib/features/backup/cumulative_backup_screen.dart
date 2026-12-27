@@ -7,18 +7,15 @@ import '../../data/backup/backup_files.dart';
 import '../../data/backup/cumulative_backup_codec.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
-import '../../domain/daily_habit_repository.dart';
 
 class CumulativeBackupScreen extends StatefulWidget {
   const CumulativeBackupScreen({
     super.key,
     required this.repository,
-    required this.habitRepository,
     required this.files,
   });
 
   final CumulativeGoalRepository repository;
-  final DailyHabitRepository habitRepository;
   final BackupFiles files;
 
   @override
@@ -33,12 +30,16 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
   bool _busy = false;
   String? _error;
 
-  Future<(List<SavedCumulativeGoal>, List<SavedDailyHabit>)> _loadGoals() =>
-      (widget.repository.loadAll(), widget.habitRepository.loadAll()).wait;
+  Future<(List<SavedCumulativeGoal>, bool)> _loadGoals() => (
+    widget.repository.loadAll(),
+    widget.repository.canRestoreIntoEmpty(),
+  ).wait;
 
   void _reload() {
     final pending = _loadGoals();
-    setState(() => _goals = pending);
+    setState(() {
+      _goals = pending;
+    });
   }
 
   Future<void> _run({
@@ -141,9 +142,8 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final (goals, habits) =
-              snapshot.data ??
-              (const <SavedCumulativeGoal>[], const <SavedDailyHabit>[]);
+          final (goals, canRestore) =
+              snapshot.data ?? (const <SavedCumulativeGoal>[], false);
           final selected = goals.length == 1
               ? goals.single
               : goals.where((item) => item.id == _selectedGoalId).firstOrNull;
@@ -182,7 +182,7 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
                   child: const Text('バックアップを書き出す'),
                 ),
                 const Text('復元は目標がないときに利用できます。'),
-              ] else if (habits.isNotEmpty) ...[
+              ] else if (!canRestore) ...[
                 const Text('書き出せる累積目標がありません。'),
                 const Text('復元は目標がないときに利用できます。'),
               ] else ...[

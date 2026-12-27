@@ -52,14 +52,41 @@ class DailyHabitChecks extends Table {
   Set<Column> get primaryKey => {habitId, day};
 }
 
+@DataClassName('StoredManualGoal')
+class ManualGoals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get startsOn => text()();
+  TextColumn get endsOn => text().nullable()();
+  TextColumn get achievedOn => text().nullable()();
+}
+
+@DataClassName('StoredManualActivity')
+class ManualActivities extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(ManualGoals, #id)();
+  TextColumn get day => text()();
+  IntColumn get studyMinutes => integer().nullable()();
+  IntColumn get conversationMinutes => integer().nullable()();
+  TextColumn get reflection => text().nullable()();
+}
+
 @DriftDatabase(
-  tables: [Goals, Contributions, GoalRevisions, DailyHabits, DailyHabitChecks],
+  tables: [
+    Goals,
+    Contributions,
+    GoalRevisions,
+    DailyHabits,
+    DailyHabitChecks,
+    ManualGoals,
+    ManualActivities,
+  ],
 )
 class GoalDatabase extends _$GoalDatabase {
   GoalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -69,9 +96,27 @@ class GoalDatabase extends _$GoalDatabase {
         await migrator.createTable(dailyHabits);
         await migrator.createTable(dailyHabitChecks);
       }
+      if (from < 4) {
+        await migrator.createTable(manualGoals);
+        await migrator.createTable(manualActivities);
+      }
     }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  Future<bool> hasGoals() async {
+    for (final table in <TableInfo<Table, DataClass>>[
+      goals,
+      dailyHabits,
+      manualGoals,
+    ]) {
+      final query = selectOnly(table)
+        ..addColumns([const Constant(1)])
+        ..limit(1);
+      if (await query.getSingleOrNull() != null) return true;
+    }
+    return false;
+  }
 }
 
 class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
@@ -114,16 +159,13 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
       _database.transaction(() => _insertGoal(goal));
 
   @override
+  Future<bool> canRestoreIntoEmpty() =>
+      _database.transaction(() async => !await _database.hasGoals());
+
+  @override
   Future<bool> restoreIntoEmpty(CumulativeGoal goal) =>
       _database.transaction(() async {
-        final existing = await (_database.select(
-          _database.goals,
-        )..limit(1)).getSingleOrNull();
-        if (existing != null) return false;
-        final habit = await (_database.select(
-          _database.dailyHabits,
-        )..limit(1)).getSingleOrNull();
-        if (habit != null) return false;
+        if (await _database.hasGoals()) return false;
         await _insertGoal(goal);
         return true;
       });

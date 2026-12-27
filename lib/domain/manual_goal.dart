@@ -68,6 +68,12 @@ final class ManualGoal {
   /// Kept in save order so that same-day activities have a stable order.
   final List<ManualActivity> activities;
 
+  DateTime lastRecordableDay(DateTime referenceDate) {
+    final today = calendarDay(referenceDate);
+    final end = endsOn;
+    return end != null && end.isBefore(today) ? end : today;
+  }
+
   ManualGoal recordActivity(
     ManualActivity activity, {
     required DateTime today,

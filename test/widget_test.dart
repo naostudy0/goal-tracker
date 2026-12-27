@@ -5,6 +5,7 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_cumulative_goal_repository.dart';
+import 'support/fake_daily_habit_repository.dart';
 
 void main() {
   testWidgets('corrects history, confirms deletion, and refreshes the home', (
@@ -21,7 +22,11 @@ void main() {
       ),
     ]);
     await tester.pumpWidget(
-      GoalTrackerApp(repository: repository, today: () => today),
+      GoalTrackerApp(
+        habitRepository: FakeDailyHabitRepository(),
+        repository: repository,
+        today: () => today,
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
@@ -57,6 +62,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       GoalTrackerApp(
+        habitRepository: FakeDailyHabitRepository(),
         repository: FakeCumulativeGoalRepository(),
         today: () => DateTime(2027, 1, 1),
       ),
@@ -101,7 +107,11 @@ void main() {
       CumulativeGoal(name: 'スクワット', target: 100, startsOn: day),
     ]);
     await tester.pumpWidget(
-      GoalTrackerApp(repository: repository, today: () => day),
+      GoalTrackerApp(
+        habitRepository: FakeDailyHabitRepository(),
+        repository: repository,
+        today: () => day,
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('目標を追加'));
@@ -146,7 +156,11 @@ void main() {
       ),
     ]);
     await tester.pumpWidget(
-      GoalTrackerApp(repository: repository, today: () => DateTime(2027, 1, 3)),
+      GoalTrackerApp(
+        habitRepository: FakeDailyHabitRepository(),
+        repository: repository,
+        today: () => DateTime(2027, 1, 3),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('残り回数のグラフ'));
@@ -168,7 +182,11 @@ void main() {
       ),
     ]);
     await tester.pumpWidget(
-      GoalTrackerApp(repository: repository, today: () => now),
+      GoalTrackerApp(
+        habitRepository: FakeDailyHabitRepository(),
+        repository: repository,
+        today: () => now,
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('今日の回数を記録'), findsOneWidget);
@@ -204,6 +222,7 @@ void main() {
       ]);
       await tester.pumpWidget(
         GoalTrackerApp(
+          habitRepository: FakeDailyHabitRepository(),
           repository: repository,
           today: () => DateTime(2027, 1, 4),
         ),

@@ -59,5 +59,14 @@ void main() {
     expect(progress.countedDays, 2);
     expect(progress.currentStreak, 0);
     expect(progress.longestStreak, 1);
+    expect(progress.achieved, isFalse);
+
+    final corrected = calculateDailyHabitProgress(
+      startsOn: first,
+      endsOn: second,
+      referenceDate: fourth,
+      checks: {first: true, second: true},
+    );
+    expect(corrected.achieved, isTrue);
   });
 }

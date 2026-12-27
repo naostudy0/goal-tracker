@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,15 +7,18 @@ import '../../data/backup/backup_files.dart';
 import '../../data/backup/cumulative_backup_codec.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
+import '../../domain/daily_habit_repository.dart';
 
 class CumulativeBackupScreen extends StatefulWidget {
   const CumulativeBackupScreen({
     super.key,
     required this.repository,
+    required this.habitRepository,
     required this.files,
   });
 
   final CumulativeGoalRepository repository;
+  final DailyHabitRepository habitRepository;
   final BackupFiles files;
 
   @override
@@ -23,13 +28,16 @@ class CumulativeBackupScreen extends StatefulWidget {
 class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
   static const _codec = CumulativeBackupCodec();
   static const _jsonMimeType = 'application/json';
-  late Future<List<SavedCumulativeGoal>> _goals = widget.repository.loadAll();
+  late var _goals = _loadGoals();
   int? _selectedGoalId;
   bool _busy = false;
   String? _error;
 
+  Future<(List<SavedCumulativeGoal>, List<SavedDailyHabit>)> _loadGoals() =>
+      (widget.repository.loadAll(), widget.habitRepository.loadAll()).wait;
+
   void _reload() {
-    final pending = widget.repository.loadAll();
+    final pending = _loadGoals();
     setState(() => _goals = pending);
   }
 
@@ -133,7 +141,9 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
-          final goals = snapshot.data ?? const <SavedCumulativeGoal>[];
+          final (goals, habits) =
+              snapshot.data ??
+              (const <SavedCumulativeGoal>[], const <SavedDailyHabit>[]);
           final selected = goals.length == 1
               ? goals.single
               : goals.where((item) => item.id == _selectedGoalId).firstOrNull;
@@ -171,6 +181,9 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
                       : () => _export(selected.goal),
                   child: const Text('バックアップを書き出す'),
                 ),
+                const Text('復元は目標がないときに利用できます。'),
+              ] else if (habits.isNotEmpty) ...[
+                const Text('書き出せる累積目標がありません。'),
                 const Text('復元は目標がないときに利用できます。'),
               ] else ...[
                 const Text('Goal Trackerのバックアップから目標と記録を復元できます。'),

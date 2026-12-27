@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/backup/backup_files.dart';
+import '../domain/app_backup.dart';
 import '../domain/cumulative_goal_repository.dart';
 import '../domain/daily_habit_repository.dart';
 import '../domain/manual_goal_repository.dart';
@@ -18,6 +19,7 @@ class GoalTrackerApp extends StatelessWidget {
     required this.latestRepository,
     required this.library,
     this.journalRepository,
+    this.appBackup,
     required this.today,
     this.backupFiles = const AndroidBackupFiles(),
   });
@@ -27,6 +29,7 @@ class GoalTrackerApp extends StatelessWidget {
   final ManualGoalRepository manualRepository;
   final LatestValueRepository latestRepository;
   final GoalLibrary library;
+  final AppBackupRepository? appBackup;
   final GoalJournalRepository? journalRepository;
   final DateTime Function() today;
   final BackupFiles backupFiles;
@@ -51,6 +54,7 @@ class GoalTrackerApp extends StatelessWidget {
         latestRepository: latestRepository,
         library: library,
         journalRepository: journalRepository,
+        appBackup: appBackup,
         today: today,
         backupFiles: backupFiles,
       ),

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/backup/backup_files.dart';
+import '../../domain/app_backup.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
 import '../../domain/daily_habit_repository.dart';
@@ -10,6 +11,7 @@ import '../../domain/manual_goal_repository.dart';
 import '../../domain/latest_value_repository.dart';
 import '../../domain/goal_library.dart';
 import '../../domain/goal_journal.dart';
+import '../backup/all_backup_screen.dart';
 import '../backup/cumulative_backup_screen.dart';
 import '../habits/daily_habit_form.dart';
 import '../habits/daily_habit_views.dart';
@@ -30,6 +32,7 @@ class CumulativeGoalScreen extends StatefulWidget {
     required this.latestRepository,
     required this.library,
     this.journalRepository,
+    this.appBackup,
     required this.today,
     required this.backupFiles,
   });
@@ -39,6 +42,7 @@ class CumulativeGoalScreen extends StatefulWidget {
   final ManualGoalRepository manualRepository;
   final LatestValueRepository latestRepository;
   final GoalLibrary library;
+  final AppBackupRepository? appBackup;
   final GoalJournalRepository? journalRepository;
   final DateTime Function() today;
   final BackupFiles backupFiles;
@@ -222,14 +226,21 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     }
   }
 
-  Future<void> _openBackup() async {
+  Future<void> _openBackup({bool legacy = false}) async {
+    final appBackup = legacy ? null : widget.appBackup;
     final restored = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) => CumulativeBackupScreen(
-          repository: widget.repository,
-          files: widget.backupFiles,
-        ),
+        builder: (context) => appBackup == null
+            ? CumulativeBackupScreen(
+                repository: widget.repository,
+                files: widget.backupFiles,
+              )
+            : AllBackupScreen(
+                repository: appBackup,
+                files: widget.backupFiles,
+                now: widget.today,
+              ),
       ),
     );
     if (mounted && restored == true) _reload();
@@ -346,6 +357,12 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                     title: const Text('バックアップ'),
                     onTap: _openBackup,
                   ),
+                  if (widget.appBackup != null)
+                    ListTile(
+                      leading: const Icon(Icons.history),
+                      title: const Text('累積目標1件のバックアップ'),
+                      onTap: () => _openBackup(legacy: true),
+                    ),
                 ],
               )
             : FutureBuilder(

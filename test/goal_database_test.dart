@@ -7,6 +7,8 @@ import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
 import 'package:goal_tracker/data/goal_database.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 
+import 'support/schema_fixture.dart';
+
 void main() {
   test(
     'edits and deletes only the selected contribution for its own goal',
@@ -162,12 +164,7 @@ void main() {
               count: 25,
             ),
           );
-      await first.customStatement('DROP TABLE manual_activities');
-      await first.customStatement('DROP TABLE manual_goals');
-      await first.customStatement('DROP TABLE daily_habit_checks');
-      await first.customStatement('DROP TABLE daily_habits');
-      await first.customStatement('DROP TABLE goal_revisions');
-      await first.customStatement('PRAGMA user_version = 1');
+      await setFixtureSchemaVersion(first, 1);
     } finally {
       await first.close();
     }

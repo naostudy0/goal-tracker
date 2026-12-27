@@ -2343,6 +2343,803 @@ class ManualActivitiesCompanion extends UpdateCompanion<StoredManualActivity> {
   }
 }
 
+class $LatestValueGoalsTable extends LatestValueGoals
+    with TableInfo<$LatestValueGoalsTable, StoredLatestValueGoal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LatestValueGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<int> target = GeneratedColumn<int>(
+    'target',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _atMostMeta = const VerificationMeta('atMost');
+  @override
+  late final GeneratedColumn<bool> atMost = GeneratedColumn<bool>(
+    'at_most',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("at_most" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _startsOnMeta = const VerificationMeta(
+    'startsOn',
+  );
+  @override
+  late final GeneratedColumn<String> startsOn = GeneratedColumn<String>(
+    'starts_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsOnMeta = const VerificationMeta('endsOn');
+  @override
+  late final GeneratedColumn<String> endsOn = GeneratedColumn<String>(
+    'ends_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    unit,
+    target,
+    atMost,
+    startsOn,
+    endsOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'latest_value_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredLatestValueGoal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitMeta);
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetMeta);
+    }
+    if (data.containsKey('at_most')) {
+      context.handle(
+        _atMostMeta,
+        atMost.isAcceptableOrUnknown(data['at_most']!, _atMostMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_atMostMeta);
+    }
+    if (data.containsKey('starts_on')) {
+      context.handle(
+        _startsOnMeta,
+        startsOn.isAcceptableOrUnknown(data['starts_on']!, _startsOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsOnMeta);
+    }
+    if (data.containsKey('ends_on')) {
+      context.handle(
+        _endsOnMeta,
+        endsOn.isAcceptableOrUnknown(data['ends_on']!, _endsOnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredLatestValueGoal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredLatestValueGoal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      )!,
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target'],
+      )!,
+      atMost: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}at_most'],
+      )!,
+      startsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts_on'],
+      )!,
+      endsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends_on'],
+      ),
+    );
+  }
+
+  @override
+  $LatestValueGoalsTable createAlias(String alias) {
+    return $LatestValueGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class StoredLatestValueGoal extends DataClass
+    implements Insertable<StoredLatestValueGoal> {
+  final int id;
+  final String name;
+  final String unit;
+  final int target;
+  final bool atMost;
+  final String startsOn;
+  final String? endsOn;
+  const StoredLatestValueGoal({
+    required this.id,
+    required this.name,
+    required this.unit,
+    required this.target,
+    required this.atMost,
+    required this.startsOn,
+    this.endsOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['unit'] = Variable<String>(unit);
+    map['target'] = Variable<int>(target);
+    map['at_most'] = Variable<bool>(atMost);
+    map['starts_on'] = Variable<String>(startsOn);
+    if (!nullToAbsent || endsOn != null) {
+      map['ends_on'] = Variable<String>(endsOn);
+    }
+    return map;
+  }
+
+  LatestValueGoalsCompanion toCompanion(bool nullToAbsent) {
+    return LatestValueGoalsCompanion(
+      id: Value(id),
+      name: Value(name),
+      unit: Value(unit),
+      target: Value(target),
+      atMost: Value(atMost),
+      startsOn: Value(startsOn),
+      endsOn: endsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endsOn),
+    );
+  }
+
+  factory StoredLatestValueGoal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredLatestValueGoal(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      unit: serializer.fromJson<String>(json['unit']),
+      target: serializer.fromJson<int>(json['target']),
+      atMost: serializer.fromJson<bool>(json['atMost']),
+      startsOn: serializer.fromJson<String>(json['startsOn']),
+      endsOn: serializer.fromJson<String?>(json['endsOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'unit': serializer.toJson<String>(unit),
+      'target': serializer.toJson<int>(target),
+      'atMost': serializer.toJson<bool>(atMost),
+      'startsOn': serializer.toJson<String>(startsOn),
+      'endsOn': serializer.toJson<String?>(endsOn),
+    };
+  }
+
+  StoredLatestValueGoal copyWith({
+    int? id,
+    String? name,
+    String? unit,
+    int? target,
+    bool? atMost,
+    String? startsOn,
+    Value<String?> endsOn = const Value.absent(),
+  }) => StoredLatestValueGoal(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    unit: unit ?? this.unit,
+    target: target ?? this.target,
+    atMost: atMost ?? this.atMost,
+    startsOn: startsOn ?? this.startsOn,
+    endsOn: endsOn.present ? endsOn.value : this.endsOn,
+  );
+  StoredLatestValueGoal copyWithCompanion(LatestValueGoalsCompanion data) {
+    return StoredLatestValueGoal(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      target: data.target.present ? data.target.value : this.target,
+      atMost: data.atMost.present ? data.atMost.value : this.atMost,
+      startsOn: data.startsOn.present ? data.startsOn.value : this.startsOn,
+      endsOn: data.endsOn.present ? data.endsOn.value : this.endsOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredLatestValueGoal(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('unit: $unit, ')
+          ..write('target: $target, ')
+          ..write('atMost: $atMost, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('endsOn: $endsOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, unit, target, atMost, startsOn, endsOn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredLatestValueGoal &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.unit == this.unit &&
+          other.target == this.target &&
+          other.atMost == this.atMost &&
+          other.startsOn == this.startsOn &&
+          other.endsOn == this.endsOn);
+}
+
+class LatestValueGoalsCompanion extends UpdateCompanion<StoredLatestValueGoal> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String> unit;
+  final Value<int> target;
+  final Value<bool> atMost;
+  final Value<String> startsOn;
+  final Value<String?> endsOn;
+  const LatestValueGoalsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.target = const Value.absent(),
+    this.atMost = const Value.absent(),
+    this.startsOn = const Value.absent(),
+    this.endsOn = const Value.absent(),
+  });
+  LatestValueGoalsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required String unit,
+    required int target,
+    required bool atMost,
+    required String startsOn,
+    this.endsOn = const Value.absent(),
+  }) : name = Value(name),
+       unit = Value(unit),
+       target = Value(target),
+       atMost = Value(atMost),
+       startsOn = Value(startsOn);
+  static Insertable<StoredLatestValueGoal> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? unit,
+    Expression<int>? target,
+    Expression<bool>? atMost,
+    Expression<String>? startsOn,
+    Expression<String>? endsOn,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (unit != null) 'unit': unit,
+      if (target != null) 'target': target,
+      if (atMost != null) 'at_most': atMost,
+      if (startsOn != null) 'starts_on': startsOn,
+      if (endsOn != null) 'ends_on': endsOn,
+    });
+  }
+
+  LatestValueGoalsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String>? unit,
+    Value<int>? target,
+    Value<bool>? atMost,
+    Value<String>? startsOn,
+    Value<String?>? endsOn,
+  }) {
+    return LatestValueGoalsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      unit: unit ?? this.unit,
+      target: target ?? this.target,
+      atMost: atMost ?? this.atMost,
+      startsOn: startsOn ?? this.startsOn,
+      endsOn: endsOn ?? this.endsOn,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<int>(target.value);
+    }
+    if (atMost.present) {
+      map['at_most'] = Variable<bool>(atMost.value);
+    }
+    if (startsOn.present) {
+      map['starts_on'] = Variable<String>(startsOn.value);
+    }
+    if (endsOn.present) {
+      map['ends_on'] = Variable<String>(endsOn.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LatestValueGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('unit: $unit, ')
+          ..write('target: $target, ')
+          ..write('atMost: $atMost, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('endsOn: $endsOn')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MeasurementsTable extends Measurements
+    with TableInfo<$MeasurementsTable, StoredMeasurement> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MeasurementsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES latest_value_goals (id)',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedAtMicrosMeta = const VerificationMeta(
+    'recordedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> recordedAtMicros = GeneratedColumn<int>(
+    'recorded_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<int> value = GeneratedColumn<int>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    goalId,
+    day,
+    recordedAtMicros,
+    value,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'measurements';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredMeasurement> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('recorded_at_micros')) {
+      context.handle(
+        _recordedAtMicrosMeta,
+        recordedAtMicros.isAcceptableOrUnknown(
+          data['recorded_at_micros']!,
+          _recordedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMicrosMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredMeasurement map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredMeasurement(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      recordedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recorded_at_micros'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}value'],
+      )!,
+    );
+  }
+
+  @override
+  $MeasurementsTable createAlias(String alias) {
+    return $MeasurementsTable(attachedDatabase, alias);
+  }
+}
+
+class StoredMeasurement extends DataClass
+    implements Insertable<StoredMeasurement> {
+  final int id;
+  final int goalId;
+  final String day;
+  final int recordedAtMicros;
+  final int value;
+  const StoredMeasurement({
+    required this.id,
+    required this.goalId,
+    required this.day,
+    required this.recordedAtMicros,
+    required this.value,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['goal_id'] = Variable<int>(goalId);
+    map['day'] = Variable<String>(day);
+    map['recorded_at_micros'] = Variable<int>(recordedAtMicros);
+    map['value'] = Variable<int>(value);
+    return map;
+  }
+
+  MeasurementsCompanion toCompanion(bool nullToAbsent) {
+    return MeasurementsCompanion(
+      id: Value(id),
+      goalId: Value(goalId),
+      day: Value(day),
+      recordedAtMicros: Value(recordedAtMicros),
+      value: Value(value),
+    );
+  }
+
+  factory StoredMeasurement.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredMeasurement(
+      id: serializer.fromJson<int>(json['id']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      day: serializer.fromJson<String>(json['day']),
+      recordedAtMicros: serializer.fromJson<int>(json['recordedAtMicros']),
+      value: serializer.fromJson<int>(json['value']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'goalId': serializer.toJson<int>(goalId),
+      'day': serializer.toJson<String>(day),
+      'recordedAtMicros': serializer.toJson<int>(recordedAtMicros),
+      'value': serializer.toJson<int>(value),
+    };
+  }
+
+  StoredMeasurement copyWith({
+    int? id,
+    int? goalId,
+    String? day,
+    int? recordedAtMicros,
+    int? value,
+  }) => StoredMeasurement(
+    id: id ?? this.id,
+    goalId: goalId ?? this.goalId,
+    day: day ?? this.day,
+    recordedAtMicros: recordedAtMicros ?? this.recordedAtMicros,
+    value: value ?? this.value,
+  );
+  StoredMeasurement copyWithCompanion(MeasurementsCompanion data) {
+    return StoredMeasurement(
+      id: data.id.present ? data.id.value : this.id,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      day: data.day.present ? data.day.value : this.day,
+      recordedAtMicros: data.recordedAtMicros.present
+          ? data.recordedAtMicros.value
+          : this.recordedAtMicros,
+      value: data.value.present ? data.value.value : this.value,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredMeasurement(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('recordedAtMicros: $recordedAtMicros, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, goalId, day, recordedAtMicros, value);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredMeasurement &&
+          other.id == this.id &&
+          other.goalId == this.goalId &&
+          other.day == this.day &&
+          other.recordedAtMicros == this.recordedAtMicros &&
+          other.value == this.value);
+}
+
+class MeasurementsCompanion extends UpdateCompanion<StoredMeasurement> {
+  final Value<int> id;
+  final Value<int> goalId;
+  final Value<String> day;
+  final Value<int> recordedAtMicros;
+  final Value<int> value;
+  const MeasurementsCompanion({
+    this.id = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.recordedAtMicros = const Value.absent(),
+    this.value = const Value.absent(),
+  });
+  MeasurementsCompanion.insert({
+    this.id = const Value.absent(),
+    required int goalId,
+    required String day,
+    required int recordedAtMicros,
+    required int value,
+  }) : goalId = Value(goalId),
+       day = Value(day),
+       recordedAtMicros = Value(recordedAtMicros),
+       value = Value(value);
+  static Insertable<StoredMeasurement> custom({
+    Expression<int>? id,
+    Expression<int>? goalId,
+    Expression<String>? day,
+    Expression<int>? recordedAtMicros,
+    Expression<int>? value,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (goalId != null) 'goal_id': goalId,
+      if (day != null) 'day': day,
+      if (recordedAtMicros != null) 'recorded_at_micros': recordedAtMicros,
+      if (value != null) 'value': value,
+    });
+  }
+
+  MeasurementsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? goalId,
+    Value<String>? day,
+    Value<int>? recordedAtMicros,
+    Value<int>? value,
+  }) {
+    return MeasurementsCompanion(
+      id: id ?? this.id,
+      goalId: goalId ?? this.goalId,
+      day: day ?? this.day,
+      recordedAtMicros: recordedAtMicros ?? this.recordedAtMicros,
+      value: value ?? this.value,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (recordedAtMicros.present) {
+      map['recorded_at_micros'] = Variable<int>(recordedAtMicros.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<int>(value.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MeasurementsCompanion(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('recordedAtMicros: $recordedAtMicros, ')
+          ..write('value: $value')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$GoalDatabase extends GeneratedDatabase {
   _$GoalDatabase(QueryExecutor e) : super(e);
   $GoalDatabaseManager get managers => $GoalDatabaseManager(this);
@@ -2357,6 +3154,10 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
   late final $ManualActivitiesTable manualActivities = $ManualActivitiesTable(
     this,
   );
+  late final $LatestValueGoalsTable latestValueGoals = $LatestValueGoalsTable(
+    this,
+  );
+  late final $MeasurementsTable measurements = $MeasurementsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2369,6 +3170,8 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
     dailyHabitChecks,
     manualGoals,
     manualActivities,
+    latestValueGoals,
+    measurements,
   ];
 }
 
@@ -4606,6 +5409,666 @@ typedef $$ManualActivitiesTableProcessedTableManager =
       StoredManualActivity,
       PrefetchHooks Function({bool goalId})
     >;
+typedef $$LatestValueGoalsTableCreateCompanionBuilder =
+    LatestValueGoalsCompanion Function({
+      Value<int> id,
+      required String name,
+      required String unit,
+      required int target,
+      required bool atMost,
+      required String startsOn,
+      Value<String?> endsOn,
+    });
+typedef $$LatestValueGoalsTableUpdateCompanionBuilder =
+    LatestValueGoalsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String> unit,
+      Value<int> target,
+      Value<bool> atMost,
+      Value<String> startsOn,
+      Value<String?> endsOn,
+    });
+
+final class $$LatestValueGoalsTableReferences
+    extends
+        BaseReferences<
+          _$GoalDatabase,
+          $LatestValueGoalsTable,
+          StoredLatestValueGoal
+        > {
+  $$LatestValueGoalsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$MeasurementsTable, List<StoredMeasurement>>
+  _measurementsRefsTable(_$GoalDatabase db) => MultiTypedResultKey.fromTable(
+    db.measurements,
+    aliasName: 'latest_value_goals__id__measurements__goal_id',
+  );
+
+  $$MeasurementsTableProcessedTableManager get measurementsRefs {
+    final manager = $$MeasurementsTableTableManager(
+      $_db,
+      $_db.measurements,
+    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_measurementsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$LatestValueGoalsTableFilterComposer
+    extends Composer<_$GoalDatabase, $LatestValueGoalsTable> {
+  $$LatestValueGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get atMost => $composableBuilder(
+    column: $table.atMost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> measurementsRefs(
+    Expression<bool> Function($$MeasurementsTableFilterComposer f) f,
+  ) {
+    final $$MeasurementsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.measurements,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MeasurementsTableFilterComposer(
+            $db: $db,
+            $table: $db.measurements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LatestValueGoalsTableOrderingComposer
+    extends Composer<_$GoalDatabase, $LatestValueGoalsTable> {
+  $$LatestValueGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get atMost => $composableBuilder(
+    column: $table.atMost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LatestValueGoalsTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $LatestValueGoalsTable> {
+  $$LatestValueGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<int> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<bool> get atMost =>
+      $composableBuilder(column: $table.atMost, builder: (column) => column);
+
+  GeneratedColumn<String> get startsOn =>
+      $composableBuilder(column: $table.startsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get endsOn =>
+      $composableBuilder(column: $table.endsOn, builder: (column) => column);
+
+  Expression<T> measurementsRefs<T extends Object>(
+    Expression<T> Function($$MeasurementsTableAnnotationComposer a) f,
+  ) {
+    final $$MeasurementsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.measurements,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$MeasurementsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.measurements,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$LatestValueGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $LatestValueGoalsTable,
+          StoredLatestValueGoal,
+          $$LatestValueGoalsTableFilterComposer,
+          $$LatestValueGoalsTableOrderingComposer,
+          $$LatestValueGoalsTableAnnotationComposer,
+          $$LatestValueGoalsTableCreateCompanionBuilder,
+          $$LatestValueGoalsTableUpdateCompanionBuilder,
+          (StoredLatestValueGoal, $$LatestValueGoalsTableReferences),
+          StoredLatestValueGoal,
+          PrefetchHooks Function({bool measurementsRefs})
+        > {
+  $$LatestValueGoalsTableTableManager(
+    _$GoalDatabase db,
+    $LatestValueGoalsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LatestValueGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LatestValueGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LatestValueGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> unit = const Value.absent(),
+                Value<int> target = const Value.absent(),
+                Value<bool> atMost = const Value.absent(),
+                Value<String> startsOn = const Value.absent(),
+                Value<String?> endsOn = const Value.absent(),
+              }) => LatestValueGoalsCompanion(
+                id: id,
+                name: name,
+                unit: unit,
+                target: target,
+                atMost: atMost,
+                startsOn: startsOn,
+                endsOn: endsOn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required String unit,
+                required int target,
+                required bool atMost,
+                required String startsOn,
+                Value<String?> endsOn = const Value.absent(),
+              }) => LatestValueGoalsCompanion.insert(
+                id: id,
+                name: name,
+                unit: unit,
+                target: target,
+                atMost: atMost,
+                startsOn: startsOn,
+                endsOn: endsOn,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LatestValueGoalsTable, StoredLatestValueGoal>(
+                    table,
+                  ),
+                  $$LatestValueGoalsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({measurementsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [if (measurementsRefs) db.measurements],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (measurementsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      StoredLatestValueGoal,
+                      $LatestValueGoalsTable,
+                      StoredMeasurement,
+                      $MeasurementsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$LatestValueGoalsTableReferences
+                          ._measurementsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$LatestValueGoalsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).measurementsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'goal_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$LatestValueGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $LatestValueGoalsTable,
+      StoredLatestValueGoal,
+      $$LatestValueGoalsTableFilterComposer,
+      $$LatestValueGoalsTableOrderingComposer,
+      $$LatestValueGoalsTableAnnotationComposer,
+      $$LatestValueGoalsTableCreateCompanionBuilder,
+      $$LatestValueGoalsTableUpdateCompanionBuilder,
+      (StoredLatestValueGoal, $$LatestValueGoalsTableReferences),
+      StoredLatestValueGoal,
+      PrefetchHooks Function({bool measurementsRefs})
+    >;
+typedef $$MeasurementsTableCreateCompanionBuilder =
+    MeasurementsCompanion Function({
+      Value<int> id,
+      required int goalId,
+      required String day,
+      required int recordedAtMicros,
+      required int value,
+    });
+typedef $$MeasurementsTableUpdateCompanionBuilder =
+    MeasurementsCompanion Function({
+      Value<int> id,
+      Value<int> goalId,
+      Value<String> day,
+      Value<int> recordedAtMicros,
+      Value<int> value,
+    });
+
+final class $$MeasurementsTableReferences
+    extends
+        BaseReferences<_$GoalDatabase, $MeasurementsTable, StoredMeasurement> {
+  $$MeasurementsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static $LatestValueGoalsTable _goalIdTable(_$GoalDatabase db) => db
+      .latestValueGoals
+      .createAlias('measurements__goal_id__latest_value_goals__id');
+
+  $$LatestValueGoalsTableProcessedTableManager get goalId {
+    final $_column = $_itemColumn<int>('goal_id')!;
+
+    final manager = $$LatestValueGoalsTableTableManager(
+      $_db,
+      $_db.latestValueGoals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_goalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$MeasurementsTableFilterComposer
+    extends Composer<_$GoalDatabase, $MeasurementsTable> {
+  $$MeasurementsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordedAtMicros => $composableBuilder(
+    column: $table.recordedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$LatestValueGoalsTableFilterComposer get goalId {
+    final $$LatestValueGoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.latestValueGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LatestValueGoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.latestValueGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MeasurementsTableOrderingComposer
+    extends Composer<_$GoalDatabase, $MeasurementsTable> {
+  $$MeasurementsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordedAtMicros => $composableBuilder(
+    column: $table.recordedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$LatestValueGoalsTableOrderingComposer get goalId {
+    final $$LatestValueGoalsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.latestValueGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LatestValueGoalsTableOrderingComposer(
+            $db: $db,
+            $table: $db.latestValueGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MeasurementsTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $MeasurementsTable> {
+  $$MeasurementsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get recordedAtMicros => $composableBuilder(
+    column: $table.recordedAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  $$LatestValueGoalsTableAnnotationComposer get goalId {
+    final $$LatestValueGoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.latestValueGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$LatestValueGoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.latestValueGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$MeasurementsTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $MeasurementsTable,
+          StoredMeasurement,
+          $$MeasurementsTableFilterComposer,
+          $$MeasurementsTableOrderingComposer,
+          $$MeasurementsTableAnnotationComposer,
+          $$MeasurementsTableCreateCompanionBuilder,
+          $$MeasurementsTableUpdateCompanionBuilder,
+          (StoredMeasurement, $$MeasurementsTableReferences),
+          StoredMeasurement,
+          PrefetchHooks Function({bool goalId})
+        > {
+  $$MeasurementsTableTableManager(_$GoalDatabase db, $MeasurementsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MeasurementsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MeasurementsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MeasurementsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int> recordedAtMicros = const Value.absent(),
+                Value<int> value = const Value.absent(),
+              }) => MeasurementsCompanion(
+                id: id,
+                goalId: goalId,
+                day: day,
+                recordedAtMicros: recordedAtMicros,
+                value: value,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int goalId,
+                required String day,
+                required int recordedAtMicros,
+                required int value,
+              }) => MeasurementsCompanion.insert(
+                id: id,
+                goalId: goalId,
+                day: day,
+                recordedAtMicros: recordedAtMicros,
+                value: value,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MeasurementsTable, StoredMeasurement>(table),
+                  $$MeasurementsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({goalId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (goalId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.goalId,
+                        referencedTable: $$MeasurementsTableReferences
+                            ._goalIdTable(db),
+                        referencedColumn: $$MeasurementsTableReferences
+                            ._goalIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$MeasurementsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $MeasurementsTable,
+      StoredMeasurement,
+      $$MeasurementsTableFilterComposer,
+      $$MeasurementsTableOrderingComposer,
+      $$MeasurementsTableAnnotationComposer,
+      $$MeasurementsTableCreateCompanionBuilder,
+      $$MeasurementsTableUpdateCompanionBuilder,
+      (StoredMeasurement, $$MeasurementsTableReferences),
+      StoredMeasurement,
+      PrefetchHooks Function({bool goalId})
+    >;
 
 class $GoalDatabaseManager {
   final _$GoalDatabase _db;
@@ -4624,4 +6087,8 @@ class $GoalDatabaseManager {
       $$ManualGoalsTableTableManager(_db, _db.manualGoals);
   $$ManualActivitiesTableTableManager get manualActivities =>
       $$ManualActivitiesTableTableManager(_db, _db.manualActivities);
+  $$LatestValueGoalsTableTableManager get latestValueGoals =>
+      $$LatestValueGoalsTableTableManager(_db, _db.latestValueGoals);
+  $$MeasurementsTableTableManager get measurements =>
+      $$MeasurementsTableTableManager(_db, _db.measurements);
 }

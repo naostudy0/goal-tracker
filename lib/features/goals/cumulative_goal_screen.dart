@@ -169,18 +169,21 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _record(SavedCumulativeGoal goal) async {
+    final day = calendarDay(widget.today());
     final saved = await showContributionEditor(
       context,
       repository: widget.repository,
       savedGoal: goal,
       today: widget.today,
+      day: day,
+      savedCount: dailyContributionCounts(goal.goal.contributions)[day],
     );
     if (mounted && saved == true) _reload();
   }
 
   Future<void> _openHistory(
     SavedCumulativeGoal goal, {
-    bool readOnly = false,
+    DateTime? closedOn,
   }) async {
     await Navigator.push<void>(
       context,
@@ -188,7 +191,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
         builder: (context) => CumulativeHistoryScreen(
           repository: widget.repository,
           savedGoal: goal,
-          readOnly: readOnly,
+          closedOn: closedOn,
           today: widget.today,
           referenceDay: _referenceDay,
         ),
@@ -473,7 +476,10 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                                 .where((goal) => goal.id == id)
                                 .firstOrNull;
                             if (goal != null) {
-                              await _openHistory(goal, readOnly: readOnly);
+                              await _openHistory(
+                                goal,
+                                closedOn: entry.closedOn,
+                              );
                             }
                           case GoalKind.habit:
                             final habit = allHabits
@@ -710,7 +716,11 @@ class _GoalCard extends StatelessWidget {
                 const SizedBox(height: 20),
                 FilledButton(
                   onPressed: onRecord,
-                  child: const Text('今日の回数を記録'),
+                  child: Text(
+                    goal.contributions.any((entry) => entry.day == referenceDay)
+                        ? '今日の回数を編集'
+                        : '今日の回数を記録',
+                  ),
                 ),
               ],
               if (goal.canReviseOn(referenceDay))

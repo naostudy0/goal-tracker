@@ -11,90 +11,108 @@ import 'support/schema_fixture.dart';
 
 void main() {
   test(
-    'edits and deletes only the selected contribution for its own goal',
+    'replaces a day total atomically and preserves other days and goals',
     () async {
       final database = GoalDatabase(NativeDatabase.memory());
       addTearDown(database.close);
       final repository = DriftCumulativeGoalRepository(database);
       final firstDay = DateTime.utc(2027, 1, 1);
-      final secondDay = DateTime.utc(2027, 1, 2);
+      final lastDay = DateTime.utc(2027, 1, 2);
       final today = DateTime.utc(2027, 1, 3);
-      final goal = CumulativeGoal(
-        name: 'テスト用の目標',
-        target: 100,
-        startsOn: firstDay,
-        endsOn: secondDay,
-      );
-      final goalId = await repository.create(goal);
-      final otherId = await repository.create(goal);
-
-      await repository.saveContribution(
-        goalId: goalId,
-        count: 20,
-        today: today,
-        day: firstDay,
-      );
-      await repository.saveContribution(
-        goalId: goalId,
-        count: 5,
-        today: today,
-        day: firstDay,
-      );
-      final firstHistory = await repository.loadHistory(goalId);
-      expect(firstHistory.map((entry) => entry.contribution.count), [5, 20]);
-      final entryId = firstHistory.first.id;
-
-      await expectLater(
-        repository.saveContribution(
-          goalId: otherId,
-          count: 98,
-          today: today,
-          day: secondDay,
-          contributionId: entryId,
+      final goalId = await repository.create(
+        CumulativeGoal(
+          name: '旧版の架空目標',
+          target: 100,
+          startsOn: firstDay,
+          endsOn: lastDay,
+          contributions: [
+            Contribution(day: firstDay, count: 20),
+            Contribution(day: firstDay, count: 5),
+            Contribution(day: lastDay, count: 7),
+          ],
         ),
-        throwsStateError,
       );
+      final otherId = await repository.create(
+        CumulativeGoal(
+          name: '別の架空目標',
+          target: 100,
+          startsOn: firstDay,
+          contributions: [Contribution(day: firstDay, count: 9)],
+        ),
+      );
+      expect(await repository.loadDailyCounts(goalId), {
+        firstDay: 25,
+        lastDay: 7,
+      });
       await expectLater(
-        repository.deleteContribution(goalId: otherId, contributionId: entryId),
-        throwsStateError,
+        repository.saveContribution(goalId: goalId, count: 98, today: today),
+        throwsArgumentError,
       );
+
+      await database.customStatement("""
+      CREATE TRIGGER simulate_write_failure BEFORE INSERT ON contributions
+      BEGIN SELECT RAISE(ABORT, 'test fixture failure'); END
+    """);
       await expectLater(
         repository.saveContribution(
           goalId: goalId,
-          count: 98,
+          count: 10,
           today: today,
-          day: today,
-          contributionId: entryId,
+          day: firstDay,
         ),
-        throwsArgumentError,
+        throwsException,
       );
-      expect(
-        (await repository.loadHistory(goalId)).first.contribution.count,
-        5,
-      );
+      expect(await repository.loadDailyCounts(goalId), {
+        firstDay: 25,
+        lastDay: 7,
+      });
+      await database.customStatement('DROP TRIGGER simulate_write_failure');
+
       await repository.saveContribution(
         goalId: goalId,
         count: 10,
         today: today,
-        day: secondDay,
-        contributionId: entryId,
+        day: firstDay,
       );
-      final edited = (await repository.loadHistory(goalId)).first;
-      expect(edited.id, entryId);
-      expect(edited.contribution.day, secondDay);
-      expect(edited.contribution.count, 10);
-      expect(
-        (await repository.loadAll()).first.goal.progressOn(today)!.remaining,
-        70,
-      );
-
-      await repository.deleteContribution(
+      await repository.saveContribution(
         goalId: goalId,
-        contributionId: entryId,
+        count: 0,
+        today: today,
+        day: firstDay,
       );
-      final goals = await repository.loadAll();
-      expect(goals.first.goal.progressOn(today)!.remaining, 80);
-      expect(goals.last.goal.contributions, isEmpty);
+      final saved = (await repository.loadAll()).first.goal;
+      expect(saved.contributions, hasLength(2));
+      expect(await repository.loadDailyCounts(goalId), {
+        firstDay: 0,
+        lastDay: 7,
+      });
+      expect(saved.progressOn(today)!.remaining, 93);
+
+      await expectLater(
+        repository.saveContribution(
+          goalId: goalId,
+          count: 2,
+          today: today,
+          day: lastDay,
+          previousDay: firstDay,
+        ),
+        throwsArgumentError,
+      );
+      expect(await repository.loadDailyCounts(goalId), {
+        firstDay: 0,
+        lastDay: 7,
+      });
+      await repository.deleteContribution(goalId: goalId, day: firstDay);
+      expect(await repository.loadDailyCounts(goalId), {lastDay: 7});
+      await repository.saveContribution(
+        goalId: goalId,
+        count: 7,
+        today: today,
+        day: firstDay,
+        previousDay: lastDay,
+      );
+      expect(await repository.loadDailyCounts(goalId), {firstDay: 7});
+      expect(await repository.loadDailyCounts(otherId), {firstDay: 9});
     },
   );
 
@@ -232,10 +250,8 @@ void main() {
     expect(revised.progressOn(changeDay)!.remaining, 95);
     expect((await repository.loadAll()).last.goal.revisions.single.target, 40);
 
-    final entry = (await repository.loadHistory(existing.id)).single;
     await repository.saveContribution(
       goalId: existing.id,
-      contributionId: entry.id,
       count: 30,
       day: start,
       today: changeDay,

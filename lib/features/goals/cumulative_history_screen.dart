@@ -11,14 +11,14 @@ class CumulativeHistoryScreen extends StatefulWidget {
     required this.savedGoal,
     required this.today,
     required this.referenceDay,
-    this.readOnly = false,
+    this.closedOn,
   });
 
   final CumulativeGoalRepository repository;
   final SavedCumulativeGoal savedGoal;
   final DateTime Function() today;
   final ValueListenable<DateTime> referenceDay;
-  final bool readOnly;
+  final DateTime? closedOn;
 
   @override
   State<CumulativeHistoryScreen> createState() =>
@@ -26,25 +26,28 @@ class CumulativeHistoryScreen extends StatefulWidget {
 }
 
 class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
-  late Future<List<SavedContribution>> _history = widget.repository.loadHistory(
-    widget.savedGoal.id,
-  );
+  DateTime? _selectedMonth;
+  late var _history = widget.repository.loadDailyCounts(widget.savedGoal.id);
 
   void _reload() {
-    final pending = widget.repository.loadHistory(widget.savedGoal.id);
     setState(() {
-      _history = pending;
+      _history = widget.repository.loadDailyCounts(widget.savedGoal.id);
     });
   }
 
-  Future<void> _edit([SavedContribution? entry]) async {
+  Future<void> _edit(
+    DateTime day,
+    int? count,
+    Map<DateTime, int> counts,
+  ) async {
     final changed = await showContributionEditor(
       context,
       repository: widget.repository,
       savedGoal: widget.savedGoal,
       today: widget.today,
-      pickDay: true,
-      savedContribution: entry,
+      day: day,
+      savedCount: count,
+      calendarCounts: counts,
     );
     if (mounted && changed == true) _reload();
   }
@@ -57,85 +60,244 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 560),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-                child: Text(
-                  goal.name,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              Expanded(
-                child: FutureBuilder(
-                  future: _history,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return const Center(child: CircularProgressIndicator());
-                    }
-                    if (snapshot.hasError) {
-                      return Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('記録を読み込めませんでした。'),
-                            TextButton(
-                              onPressed: _reload,
-                              child: const Text('やり直す'),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-                    final entries = snapshot.data!;
-                    if (entries.isEmpty) {
-                      return const Center(child: Text('まだ記録がありません。'));
-                    }
-                    final localizations = MaterialLocalizations.of(context);
-                    return ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      itemCount: entries.length,
-                      itemBuilder: (context, index) {
-                        final entry = entries[index];
-                        return ListTile(
-                          title: Text(
-                            localizations.formatFullDate(
-                              entry.contribution.day,
-                            ),
-                          ),
-                          subtitle: Text('${entry.contribution.count} 回'),
-                          trailing: widget.readOnly
-                              ? null
-                              : const Icon(Icons.chevron_right),
-                          onTap: widget.readOnly ? null : () => _edit(entry),
-                        );
-                      },
-                    );
-                  },
-                ),
-              ),
-              if (!widget.readOnly)
-                ValueListenableBuilder(
-                  valueListenable: widget.referenceDay,
-                  builder: (context, day, _) {
-                    if (lastRecordableDay(goal, day).isBefore(goal.startsOn)) {
-                      return const SizedBox.shrink();
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                      child: SafeArea(
-                        top: false,
-                        child: FilledButton.icon(
-                          onPressed: _edit,
-                          icon: const Icon(Icons.add),
-                          label: const Text('記録を追加'),
+          child: FutureBuilder(
+            future: _history,
+            builder: (context, snapshot) {
+              if (snapshot.connectionState != ConnectionState.done) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (snapshot.hasError) {
+                return Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('記録を読み込めませんでした。'),
+                      TextButton(onPressed: _reload, child: const Text('やり直す')),
+                    ],
+                  ),
+                );
+              }
+              return ValueListenableBuilder(
+                valueListenable: widget.referenceDay,
+                builder: (context, today, _) {
+                  final counts = snapshot.data!;
+                  final lastDay =
+                      widget.closedOn ?? lastRecordableDay(goal, today);
+                  final firstMonth = _monthStart(goal.startsOn);
+                  var lastMonth = _monthStart(lastDay);
+                  for (final day in counts.keys) {
+                    if (day.isAfter(lastMonth)) lastMonth = _monthStart(day);
+                  }
+                  if (lastMonth.isBefore(firstMonth)) lastMonth = firstMonth;
+                  var month = _selectedMonth ?? _monthStart(lastDay);
+                  if (month.isBefore(firstMonth)) month = firstMonth;
+                  if (month.isAfter(lastMonth)) month = lastMonth;
+
+                  return ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 8),
+                        child: Text(
+                          goal.name,
+                          style: Theme.of(context).textTheme.headlineSmall,
                         ),
                       ),
-                    );
-                  },
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: '前の月',
+                            onPressed: month.isAfter(firstMonth)
+                                ? () => setState(
+                                    () =>
+                                        _selectedMonth = _monthStart(month, -1),
+                                  )
+                                : null,
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          Expanded(
+                            child: Text(
+                              MaterialLocalizations.of(context)
+                                  .formatMonthYear(month),
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: '次の月',
+                            onPressed: month.isBefore(lastMonth)
+                                ? () => setState(
+                                    () =>
+                                        _selectedMonth = _monthStart(month, 1),
+                                  )
+                                : null,
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                      _MonthCalendar(
+                        month: month,
+                        today: today,
+                        start: goal.startsOn,
+                        end: lastDay,
+                        counts: counts,
+                        onEdit: widget.closedOn == null
+                            ? (day, count) => _edit(day, count, counts)
+                            : null,
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+DateTime _monthStart(DateTime day, [int offset = 0]) =>
+    DateTime.utc(day.year, day.month + offset);
+
+class _MonthCalendar extends StatelessWidget {
+  const _MonthCalendar({
+    required this.month,
+    required this.today,
+    required this.start,
+    required this.end,
+    required this.counts,
+    required this.onEdit,
+  });
+
+  final DateTime month;
+  final DateTime today;
+  final DateTime start;
+  final DateTime end;
+  final Map<DateTime, int> counts;
+  final void Function(DateTime, int?)? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final dates = MaterialLocalizations.of(context);
+    final firstWeekday = dates.firstDayOfWeekIndex;
+    final leading = (month.weekday - firstWeekday) % DateTime.daysPerWeek;
+    final days = _monthStart(month, 1).difference(month).inDays;
+    final weeks = (leading + days + 6) ~/ DateTime.daysPerWeek;
+
+    return Table(
+      children: [
+        TableRow(
+          children: [
+            for (var column = 0; column < DateTime.daysPerWeek; column++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Text(
+                  dates.narrowWeekdays[(firstWeekday + column) %
+                      DateTime.daysPerWeek],
+                  textAlign: TextAlign.center,
                 ),
+              ),
+          ],
+        ),
+        for (var week = 0; week < weeks; week++)
+          TableRow(
+            children: [
+              for (var column = 0; column < DateTime.daysPerWeek; column++)
+                _cell(week * DateTime.daysPerWeek + column - leading + 1, days),
             ],
+          ),
+      ],
+    );
+  }
+
+  Widget _cell(int dayOfMonth, int days) {
+    if (dayOfMonth < 1 || dayOfMonth > days) return const SizedBox.shrink();
+    final day = DateTime.utc(month.year, month.month, dayOfMonth);
+    final count = counts[day];
+    final inPeriod = !day.isBefore(start) && !day.isAfter(end);
+    return _CalendarDay(
+      day: day,
+      count: count,
+      today: day == today,
+      inPeriod: inPeriod,
+      onTap: inPeriod && onEdit != null ? () => onEdit!(day, count) : null,
+    );
+  }
+}
+
+class _CalendarDay extends StatelessWidget {
+  const _CalendarDay({
+    required this.day,
+    required this.count,
+    required this.today,
+    required this.inPeriod,
+    required this.onTap,
+  });
+
+  final DateTime day;
+  final int? count;
+  final bool today;
+  final bool inPeriod;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dates = MaterialLocalizations.of(context);
+    final value = count;
+    final date = dates.formatFullDate(day);
+    return Semantics(
+      label: value == null ? '$date、未記録' : '$date、$value 回',
+      button: onTap != null,
+      onTap: onTap,
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.all(2),
+        child: Material(
+          color: value == null ? colors.surface : colors.secondaryContainer,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            side: BorderSide(
+              color: today ? colors.primary : colors.outlineVariant,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            excludeFromSemantics: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 52),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      dates.formatDecimal(day.day),
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: inPeriod || value != null
+                            ? colors.onSurface
+                            : colors.onSurfaceVariant,
+                        fontWeight: today ? FontWeight.bold : null,
+                      ),
+                    ),
+                    if (value != null)
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '$value 回',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.onSecondaryContainer,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ),

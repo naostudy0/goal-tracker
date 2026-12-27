@@ -1,7 +1,6 @@
 import 'cumulative_goal.dart';
 
 typedef SavedCumulativeGoal = ({int id, CumulativeGoal goal});
-typedef SavedContribution = ({int id, Contribution contribution});
 
 abstract interface class CumulativeGoalRepository {
   Future<List<SavedCumulativeGoal>> loadAll();
@@ -21,18 +20,16 @@ abstract interface class CumulativeGoalRepository {
     required DateTime today,
   });
 
-  Future<List<SavedContribution>> loadHistory(int goalId);
+  Future<Map<DateTime, int>> loadDailyCounts(int goalId);
 
+  /// Saves the complete count for the chosen day. A move requires an empty destination.
   Future<void> saveContribution({
     required int goalId,
     required int count,
     required DateTime today,
     DateTime? day,
-    int? contributionId,
+    DateTime? previousDay,
   });
 
-  Future<void> deleteContribution({
-    required int goalId,
-    required int contributionId,
-  });
+  Future<void> deleteContribution({required int goalId, required DateTime day});
 }

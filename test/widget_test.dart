@@ -39,8 +39,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
     await tester.pumpAndSettle();
+    expect(find.text('25 回'), findsOneWidget);
     await tester.tap(find.text('25 回'));
     await tester.pumpAndSettle();
+    expect(find.text('記録を編集'), findsOneWidget);
+    expect(find.widgetWithText(TextFormField, '25'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '10');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
@@ -52,18 +55,73 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('キャンセル').last);
     await tester.pumpAndSettle();
-    expect(find.text('記録を訂正'), findsOneWidget);
-    expect((await repository.loadHistory(1)).single.contribution.count, 10);
+    expect(find.text('記録を編集'), findsOneWidget);
+    expect((await repository.loadDailyCounts(1))[start], 10);
 
     await tester.tap(find.text('削除'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('削除する'));
     await tester.pumpAndSettle();
-    expect(find.text('まだ記録がありません。'), findsOneWidget);
+    expect(find.text('10 回'), findsNothing);
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    expect(find.text('記録を追加'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), '0');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 回'), findsOneWidget);
+    await tester.tap(find.text('4'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('残り 100 回'), findsOneWidget);
   });
+
+  testWidgets(
+    'shows leap day in the previous month and keeps the selected month',
+    (tester) async {
+      final day = DateTime.utc(2028, 2, 29);
+      final repository = FakeCumulativeGoalRepository([
+        CumulativeGoal(
+          name: '架空の累積目標',
+          target: 100,
+          startsOn: DateTime.utc(2028, 2, 28),
+          contributions: [
+            Contribution(day: day, count: 10),
+            Contribution(day: day, count: 15),
+          ],
+        ),
+      ]);
+      await tester.pumpWidget(
+        GoalTrackerApp(
+          repository: repository,
+          habitRepository: FakeDailyHabitRepository(),
+          manualRepository: FakeManualGoalRepository(),
+          latestRepository: FakeLatestValueRepository(),
+          library: FakeGoalLibrary(),
+          today: () => DateTime.utc(2028, 3, 1),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('記録履歴'));
+      await tester.tap(find.text('記録履歴'));
+      await tester.pumpAndSettle();
+      expect(find.text('25 回'), findsNothing);
+      await tester.tap(find.byTooltip('前の月'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('25 回'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '30');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(find.text('30 回'), findsOneWidget);
+      expect(await repository.loadDailyCounts(1), {day: 30});
+      await tester.tap(find.byTooltip('次の月'));
+      await tester.pumpAndSettle();
+      expect(find.text('30 回'), findsNothing);
+    },
+  );
 
   testWidgets('creates a goal and records today’s contribution', (
     tester,
@@ -102,11 +160,18 @@ void main() {
 
     expect(find.text('25 / 100 回'), findsOneWidget);
     expect(find.text('残り 75 回'), findsOneWidget);
+    await tester.tap(find.text('今日の回数を編集'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '25'), findsOneWidget);
+    await tester.enterText(find.byType(TextFormField), '30');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('残り 70 回'), findsOneWidget);
     await tester.ensureVisible(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
-    expect(find.text('実績（実線） 残り 75 回'), findsOneWidget);
+    expect(find.text('実績（実線） 残り 70 回'), findsOneWidget);
     expect(find.textContaining('理想（破線）'), findsNothing);
   });
 

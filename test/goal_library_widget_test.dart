@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:goal_tracker/domain/daily_habit.dart';
@@ -55,7 +56,9 @@ void main() {
     await tester.tap(find.text('履歴を見る'));
     await tester.pumpAndSettle();
     expect(find.text('25 回'), findsOneWidget);
-    expect(find.text('記録を追加'), findsNothing);
+    await tester.tap(find.text('25 回'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
   });
 
   testWidgets('a closed habit only counts days through its closing date', (

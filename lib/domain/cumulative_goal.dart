@@ -15,6 +15,20 @@ final class Contribution {
   final int count;
 }
 
+Map<DateTime, int> dailyContributionCounts(
+  Iterable<Contribution> contributions,
+) {
+  final counts = <DateTime, int>{};
+  for (final entry in contributions) {
+    counts.update(
+      entry.day,
+      (total) => total + entry.count,
+      ifAbsent: () => entry.count,
+    );
+  }
+  return counts;
+}
+
 final class CumulativeRevision {
   CumulativeRevision({
     required DateTime effectiveOn,
@@ -172,16 +186,11 @@ final class CumulativeGoal {
     final through = deadline != null && day.isAfter(deadline) ? deadline : day;
     final elapsedDays = through.difference(startsOn).inDays + 1;
     final plannedDays = version.plannedDaysFrom(startsOn);
-    final countsByDay = <int, int>{};
-    for (final entry in contributions) {
-      if (entry.day.isAfter(through)) continue;
-      final offset = entry.day.difference(startsOn).inDays + 1;
-      countsByDay.update(
-        offset,
-        (total) => total + entry.count,
-        ifAbsent: () => entry.count,
-      );
-    }
+    final countsByDay = {
+      for (final entry in dailyContributionCounts(contributions).entries)
+        if (!entry.key.isAfter(through))
+          entry.key.difference(startsOn).inDays + 1: entry.value,
+    };
 
     final records = [
       RemainingPoint(elapsedDays: 0, remaining: revisions.first.target),

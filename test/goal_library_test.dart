@@ -93,10 +93,10 @@ void main() {
         throwsStateError,
       );
       expect(await library.delete(key, expectedRecordCount: 0), isFalse);
-      expect(await cumulative.loadHistory(id), hasLength(1));
+      expect(await cumulative.loadDailyCounts(id), hasLength(1));
       expect(await library.delete(key, expectedRecordCount: 1), isTrue);
       expect(await cumulative.loadAll(), isEmpty);
-      expect(await cumulative.loadHistory(id), isEmpty);
+      expect(await cumulative.loadDailyCounts(id), isEmpty);
       expect((await manual.loadAll()).single.goal.name, '架空の資格');
     },
   );

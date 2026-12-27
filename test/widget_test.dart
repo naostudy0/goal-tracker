@@ -6,6 +6,46 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 
 void main() {
+  for (final resume in [false, true]) {
+    testWidgets(
+      resume
+          ? 'shows add on the start day after resuming history'
+          : 'shows add at midnight with history open',
+      (tester) async {
+        var now = DateTime.utc(2027, 1, 1, 23, 59, 30);
+        final start = DateTime.utc(2027, 1, 2);
+        final repository = FakeCumulativeGoalRepository([
+          CumulativeGoal(name: 'テスト用の目標', target: 100, startsOn: start),
+        ]);
+        await tester.pumpWidget(
+          GoalTrackerApp(repository: repository, today: () => now),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('記録履歴'));
+        await tester.pumpAndSettle();
+        expect(find.text('記録を追加'), findsNothing);
+
+        if (resume) {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          now = start;
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+        } else {
+          now = start;
+          await tester.pump(const Duration(seconds: 30));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('記録履歴'), findsOneWidget);
+        expect(find.text('記録を追加'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
   testWidgets('corrects history, confirms deletion, and refreshes the home', (
     tester,
   ) async {

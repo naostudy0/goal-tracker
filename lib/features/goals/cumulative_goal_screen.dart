@@ -30,7 +30,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Future<List<SavedCumulativeGoal>> _goals = widget.repository.loadAll();
   late final AppLifecycleListener _lifecycle;
   late Timer _midnightTimer;
-  late DateTime _referenceDay;
+  late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
 
   @override
   void initState() {
@@ -42,13 +42,14 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   @override
   void dispose() {
     _midnightTimer.cancel();
+    _referenceDay.dispose();
     _lifecycle.dispose();
     super.dispose();
   }
 
   void _updateDayAndScheduleRefresh() {
     final now = widget.today();
-    _referenceDay = calendarDay(now);
+    _referenceDay.value = calendarDay(now);
     final nextMidnight = now.isUtc
         ? DateTime.utc(now.year, now.month, now.day + 1)
         : DateTime(now.year, now.month, now.day + 1);
@@ -95,6 +96,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
           repository: widget.repository,
           savedGoal: goal,
           today: widget.today,
+          referenceDay: _referenceDay,
         ),
       ),
     );
@@ -161,7 +163,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                 final savedGoal = goals[index - 1];
                 return _GoalCard(
                   savedGoal: savedGoal,
-                  referenceDay: _referenceDay,
+                  referenceDay: _referenceDay.value,
                   onRecord: () => _record(savedGoal),
                   onHistory: () => _openHistory(savedGoal),
                 );

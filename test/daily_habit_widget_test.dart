@@ -26,7 +26,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('習慣を追加'));
+    await tester.tap(find.text('最初の目標を作る'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('毎日の習慣'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), 'ストレッチ');
     await tester.tap(find.text('保存'));

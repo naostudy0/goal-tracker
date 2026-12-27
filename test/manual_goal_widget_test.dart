@@ -24,7 +24,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('手動目標を追加'));
+    await tester.tap(find.text('最初の目標を作る'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('手動達成'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '英語で会話する');
     await tester.tap(find.text('保存'));

@@ -23,7 +23,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('最新値目標を追加'));
+    await tester.tap(find.text('最初の目標を作る'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('最新値'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);
     await tester.enterText(fields.at(0), '架空の体重目標');

@@ -13,6 +13,7 @@ class GoalLibraryView extends StatefulWidget {
     required this.changeYear,
     required this.onChanged,
     required this.openHistory,
+    this.openJournal,
     required this.summary,
   });
   final List<GoalListEntry> entries;
@@ -22,6 +23,7 @@ class GoalLibraryView extends StatefulWidget {
   final ValueChanged<int> changeYear;
   final VoidCallback onChanged;
   final Future<void> Function(GoalListEntry) openHistory;
+  final Future<void> Function(GoalListEntry)? openJournal;
   final String? Function(GoalListEntry) summary;
 
   @override
@@ -159,6 +161,13 @@ class _GoalLibraryViewState extends State<GoalLibraryView> {
                       onPressed: _busy ? null : () => widget.openHistory(entry),
                       child: const Text('履歴を見る'),
                     ),
+                    if (widget.openJournal != null)
+                      TextButton(
+                        onPressed: _busy
+                            ? null
+                            : () => widget.openJournal!(entry),
+                        child: const Text('共通記録'),
+                      ),
                     TextButton(
                       onPressed: _busy ? null : () => _edit(entry),
                       child: const Text('目標を編集'),

@@ -4,47 +4,87 @@ import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
 class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
   FakeCumulativeGoalRepository([Iterable<CumulativeGoal> goals = const []]) {
     for (final goal in goals) {
-      _goals[_goals.length + 1] = goal;
+      _insert(goal);
     }
   }
 
   final _goals = <int, CumulativeGoal>{};
+  final _history = <int, Map<int, Contribution>>{};
+  int _nextContributionId = 1;
 
-  @override
-  Future<List<SavedCumulativeGoal>> loadAll() async => [
-    for (final entry in _goals.entries) (id: entry.key, goal: entry.value),
-  ];
-
-  @override
-  Future<int> create(CumulativeGoal goal) async {
+  int _insert(CumulativeGoal goal) {
     final id = _goals.length + 1;
     _goals[id] = goal;
+    _history[id] = {
+      for (final contribution in goal.contributions)
+        _nextContributionId++: contribution,
+    };
     return id;
   }
 
   @override
+  Future<List<SavedCumulativeGoal>> loadAll() async => [
+    for (final entry in _goals.entries)
+      (
+        id: entry.key,
+        goal: CumulativeGoal(
+          name: entry.value.name,
+          target: entry.value.target,
+          startsOn: entry.value.startsOn,
+          endsOn: entry.value.endsOn,
+          contributions: _history[entry.key]!.values,
+        ),
+      ),
+  ];
+
+  @override
+  Future<int> create(CumulativeGoal goal) async => _insert(goal);
+
+  @override
   Future<bool> restoreIntoEmpty(CumulativeGoal goal) async {
     if (_goals.isNotEmpty) return false;
-    _goals[1] = goal;
+    _insert(goal);
     return true;
   }
 
   @override
-  Future<void> record({
+  Future<List<SavedContribution>> loadHistory(int goalId) async =>
+      [
+        for (final entry in _history[goalId]!.entries)
+          (id: entry.key, contribution: entry.value),
+      ]..sort((first, second) {
+        final byDay = second.contribution.day.compareTo(first.contribution.day);
+        return byDay == 0 ? second.id.compareTo(first.id) : byDay;
+      });
+
+  @override
+  Future<void> saveContribution({
     required int goalId,
     required int count,
     required DateTime today,
+    DateTime? day,
+    int? contributionId,
   }) async {
     final current = _goals[goalId]!;
-    _goals[goalId] = CumulativeGoal(
-      name: current.name,
-      target: current.target,
-      startsOn: current.startsOn,
-      endsOn: current.endsOn,
-      contributions: [
-        ...current.contributions,
-        current.newContribution(count: count, today: today),
-      ],
+    final entries = _history[goalId]!;
+    if (contributionId != null && !entries.containsKey(contributionId)) {
+      throw StateError('Contribution not found.');
+    }
+    final contribution = current.newContribution(
+      count: count,
+      today: today,
+      day: day,
     );
+    entries[contributionId ?? _nextContributionId++] = contribution;
+  }
+
+  @override
+  Future<void> deleteContribution({
+    required int goalId,
+    required int contributionId,
+  }) async {
+    if (_history[goalId]!.remove(contributionId) == null) {
+      throw StateError('Contribution not found.');
+    }
   }
 }

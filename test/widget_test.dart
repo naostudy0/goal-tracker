@@ -6,6 +6,91 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 
 void main() {
+  for (final resume in [false, true]) {
+    testWidgets(
+      resume
+          ? 'shows add on the start day after resuming history'
+          : 'shows add at midnight with history open',
+      (tester) async {
+        var now = DateTime.utc(2027, 1, 1, 23, 59, 30);
+        final start = DateTime.utc(2027, 1, 2);
+        final repository = FakeCumulativeGoalRepository([
+          CumulativeGoal(name: 'テスト用の目標', target: 100, startsOn: start),
+        ]);
+        await tester.pumpWidget(
+          GoalTrackerApp(repository: repository, today: () => now),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('記録履歴'));
+        await tester.pumpAndSettle();
+        expect(find.text('記録を追加'), findsNothing);
+
+        if (resume) {
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.inactive,
+          );
+          now = start;
+          tester.binding.handleAppLifecycleStateChanged(
+            AppLifecycleState.resumed,
+          );
+        } else {
+          now = start;
+          await tester.pump(const Duration(seconds: 30));
+        }
+        await tester.pumpAndSettle();
+
+        expect(find.text('記録履歴'), findsOneWidget);
+        expect(find.text('記録を追加'), findsOneWidget);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
+  }
+
+  testWidgets('corrects history, confirms deletion, and refreshes the home', (
+    tester,
+  ) async {
+    final start = DateTime.utc(2027, 1, 1);
+    final today = DateTime.utc(2027, 1, 3);
+    final repository = FakeCumulativeGoalRepository([
+      CumulativeGoal(
+        name: 'スクワット',
+        target: 100,
+        startsOn: start,
+        contributions: [Contribution(day: start, count: 25)],
+      ),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(repository: repository, today: () => today),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('記録履歴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('25 回'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '10');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('10 回'), findsOneWidget);
+
+    await tester.tap(find.text('10 回'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('キャンセル').last);
+    await tester.pumpAndSettle();
+    expect(find.text('記録を訂正'), findsOneWidget);
+    expect((await repository.loadHistory(1)).single.contribution.count, 10);
+
+    await tester.tap(find.text('削除'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('削除する'));
+    await tester.pumpAndSettle();
+    expect(find.text('まだ記録がありません。'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('残り 100 回'), findsOneWidget);
+  });
+
   testWidgets('creates a goal and records today’s contribution', (
     tester,
   ) async {

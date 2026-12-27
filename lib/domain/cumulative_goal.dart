@@ -44,12 +44,17 @@ final class CumulativeGoal {
   final DateTime? endsOn;
   final List<Contribution> contributions;
 
-  Contribution newContribution({required int count, required DateTime today}) {
-    final day = calendarDay(today);
-    if (!_includes(day)) {
+  Contribution newContribution({
+    required int count,
+    required DateTime today,
+    DateTime? day,
+  }) {
+    final contributionDay = calendarDay(day ?? today);
+    if (!_includes(contributionDay) ||
+        contributionDay.isAfter(calendarDay(today))) {
       throw ArgumentError('The goal is outside its recording period.');
     }
-    return Contribution(day: day, count: count);
+    return Contribution(day: contributionDay, count: count);
   }
 
   CumulativeProgress? progressOn(DateTime referenceDate) {

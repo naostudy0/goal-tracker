@@ -2,6 +2,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 
 void main() {
+  test(
+    'accepts past contributions within the goal and rejects future dates',
+    () {
+      final start = DateTime.utc(2027, 1, 2);
+      final today = DateTime.utc(2027, 1, 3);
+      final goal = CumulativeGoal(name: 'テスト用の目標', target: 10, startsOn: start);
+
+      expect(
+        goal.newContribution(count: 3, today: today, day: start).day,
+        start,
+      );
+      for (final day in [DateTime.utc(2027, 1, 1), DateTime.utc(2027, 1, 4)]) {
+        expect(
+          () => goal.newContribution(count: 3, today: today, day: day),
+          throwsArgumentError,
+        );
+      }
+    },
+  );
+
   final start = DateTime(2027, 1, 1);
   final deadline = DateTime(2027, 1, 10);
 

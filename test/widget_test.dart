@@ -1,3 +1,4 @@
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
@@ -183,4 +184,59 @@ void main() {
     expect(find.text('残り 100 回'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets(
+    'revises a goal and toggles ideal lines without changing actuals',
+    (tester) async {
+      tester.view.physicalSize = const Size(420, 1100);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final start = DateTime.utc(2027, 1, 1);
+      final repository = FakeCumulativeGoalRepository([
+        CumulativeGoal(
+          name: 'テスト用の目標',
+          target: 100,
+          startsOn: start,
+          endsOn: DateTime.utc(2027, 1, 10),
+          contributions: [Contribution(day: start, count: 25)],
+        ),
+      ]);
+      await tester.pumpWidget(
+        GoalTrackerApp(
+          repository: repository,
+          today: () => DateTime(2027, 1, 4),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('目標条件を変更'));
+      await tester.pumpAndSettle();
+      expect(find.text('100'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '150');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(find.text('25 / 150 回'), findsOneWidget);
+      await tester.tap(find.text('残り回数のグラフ'));
+      await tester.pumpAndSettle();
+      final chart = find.byType(LineChart);
+      final lines = tester.widget<LineChart>(chart).data.lineBarsData;
+      expect(lines, hasLength(2));
+      expect(
+        find.descendant(
+          of: find.byType(CheckboxListTile),
+          matching: find.textContaining('期限 2027/1/10'),
+        ),
+        findsNWidgets(2),
+      );
+      final previousLabel = find.textContaining('第1版');
+      await tester.ensureVisible(previousLabel);
+      await tester.pumpAndSettle();
+      await tester.tap(previousLabel);
+      await tester.pumpAndSettle();
+      final shown = tester.widget<LineChart>(chart).data.lineBarsData;
+      expect(shown, hasLength(3));
+      expect(shown.first.spots, lines.first.spots);
+      expect(find.text('実績（実線） 残り 125 回'), findsOneWidget);
+    },
+  );
 }

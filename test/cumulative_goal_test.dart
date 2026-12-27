@@ -122,4 +122,44 @@ void main() {
     expect(history.plannedDays, isNull);
     expect(history.idealRemaining, isNull);
   });
+
+  test(
+    'uses the last revision on each day without resetting contributions',
+    () {
+      final changeDay = DateTime.utc(2027, 1, 4);
+      final goal =
+          CumulativeGoal(
+                name: 'テスト用の目標',
+                target: 100,
+                startsOn: start,
+                endsOn: deadline,
+                contributions: [
+                  Contribution(day: start, count: 25),
+                  Contribution(day: changeDay, count: 10),
+                ],
+              )
+              .revise(target: 120, endsOn: deadline, today: changeDay)
+              .revise(target: 150, endsOn: null, today: changeDay);
+
+      expect(goal.revisions.map((version) => version.target), [100, 120, 150]);
+      expect(goal.progressOn(DateTime.utc(2027, 1, 3))!.remaining, 75);
+      expect(goal.progressOn(changeDay)!.remaining, 115);
+      expect(
+        goal
+            .remainingHistoryOn(changeDay)!
+            .actual
+            .map((point) => point.remaining),
+        [100, 75, 115],
+      );
+      expect(goal.remainingHistoryOn(changeDay)!.idealRemaining, isNull);
+      expect(
+        goal.revise(target: 150, endsOn: null, today: changeDay),
+        same(goal),
+      );
+      expect(
+        () => goal.revise(target: 200, endsOn: deadline, today: start),
+        throwsArgumentError,
+      );
+    },
+  );
 }

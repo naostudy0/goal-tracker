@@ -57,4 +57,36 @@ void main() {
       throwsFormatException,
     );
   });
+
+  test(
+    'round-trips revised goals and rejects inconsistent version two data',
+    () {
+      final edited = goal.revise(
+        target: 150,
+        endsOn: null,
+        today: DateTime.utc(2027, 1, 3),
+      );
+      final bytes = codec.encode(edited);
+      final decoded = codec.decode(bytes);
+      expect(decoded.revisions.map((version) => version.target), [100, 150]);
+      expect(decoded.revisions.last.endsOn, isNull);
+      expect(decoded.revisions.last.effectiveOn, DateTime.utc(2027, 1, 3));
+      expect(decoded.contributions.map((entry) => entry.count), [25, 0]);
+      expect(codec.encode(decoded), bytes);
+      final json = utf8.decode(bytes);
+      for (final invalid in [
+        json.replaceFirst('"target":150', '"target":151'),
+        json.replaceFirst(
+          '"effectiveOn":"2027-01-03"',
+          '"effectiveOn":"2027-01-11"',
+        ),
+        json.replaceFirst('"formatVersion":2', '"formatVersion":1'),
+      ]) {
+        expect(
+          () => codec.decode(Uint8List.fromList(utf8.encode(invalid))),
+          throwsFormatException,
+        );
+      }
+    },
+  );
 }

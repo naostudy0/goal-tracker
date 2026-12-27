@@ -109,7 +109,7 @@ void main() {
         target: 100,
         startsOn: day,
         contributions: [Contribution(day: day, count: 25)],
-      );
+      ).revise(target: 150, endsOn: null, today: day);
 
       final other = CumulativeGoal(
         name: '別の目標',
@@ -126,7 +126,9 @@ void main() {
       final restored = (await repository.loadAll()).single.goal;
       expect(restored.name, archived.name);
       expect(restored.contributions.single.count, 25);
-      expect(restored.progressOn(day)!.remaining, 75);
+      expect(restored.revisions.map((version) => version.target), [100, 150]);
+      expect(restored.progressOn(day)!.remaining, 125);
+      expect(codec.encode(restored), codec.encode(archived));
     },
   );
 
@@ -160,6 +162,8 @@ void main() {
               count: 25,
             ),
           );
+      await first.customStatement('DROP TABLE goal_revisions');
+      await first.customStatement('PRAGMA user_version = 1');
     } finally {
       await first.close();
     }
@@ -196,6 +200,52 @@ void main() {
     expect(saved.endsOn, DateTime.utc(2027, 1, 10));
     expect(saved.contributions.single.day, DateTime.utc(2027, 1, 1));
     expect(saved.progressOn(start)!.remaining, 75);
+    expect(saved.revisions.single.target, 100);
     expect(goals.last.goal.progressOn(start)!.remaining, 30);
+
+    final changeDay = DateTime(2027, 1, 4);
+    await repository.revise(
+      goalId: existing.id,
+      target: 150,
+      endsOn: null,
+      today: changeDay,
+    );
+    await repository.revise(
+      goalId: existing.id,
+      target: 120,
+      endsOn: DateTime(2027, 1, 20),
+      today: changeDay,
+    );
+    await expectLater(
+      repository.revise(
+        goalId: existing.id,
+        target: 90,
+        endsOn: DateTime(2027, 1, 3),
+        today: changeDay,
+      ),
+      throwsArgumentError,
+    );
+
+    final revised = (await repository.loadAll()).first.goal;
+    expect(revised.revisions.map((version) => version.target), [100, 150, 120]);
+    expect(revised.progressOn(changeDay)!.remaining, 95);
+    expect((await repository.loadAll()).last.goal.revisions.single.target, 40);
+
+    final entry = (await repository.loadHistory(existing.id)).single;
+    await repository.saveContribution(
+      goalId: existing.id,
+      contributionId: entry.id,
+      count: 30,
+      day: start,
+      today: changeDay,
+    );
+    final corrected = (await repository.loadAll()).first.goal;
+    expect(corrected.revisions.map((version) => version.target), [
+      100,
+      150,
+      120,
+    ]);
+    expect(corrected.progressOn(start)!.remaining, 70);
+    expect(corrected.progressOn(changeDay)!.remaining, 90);
   });
 }

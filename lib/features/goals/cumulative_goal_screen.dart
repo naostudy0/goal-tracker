@@ -67,12 +67,15 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     });
   }
 
-  Future<void> _create() async {
+  Future<void> _openGoalForm({SavedCumulativeGoal? savedGoal}) async {
     final saved = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (context) =>
-          _GoalForm(repository: widget.repository, today: widget.today),
+      builder: (context) => _GoalForm(
+        repository: widget.repository,
+        today: widget.today,
+        savedGoal: savedGoal,
+      ),
     );
     if (mounted && saved == true) _reload();
   }
@@ -140,7 +143,11 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             }
             final goals = snapshot.data!;
             if (goals.isEmpty) {
-              return _message('目標を作って、取り組んだ回数を記録しましょう。', '最初の目標を作る', _create);
+              return _message(
+                '目標を作って、取り組んだ回数を記録しましょう。',
+                '最初の目標を作る',
+                _openGoalForm,
+              );
             }
             return ListView.separated(
               padding: const EdgeInsets.all(20),
@@ -151,7 +158,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   return Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: FilledButton.icon(
-                      onPressed: _create,
+                      onPressed: _openGoalForm,
                       icon: const Icon(Icons.add),
                       label: const Text('目標を追加'),
                     ),
@@ -164,6 +171,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   referenceDay: _referenceDay,
                   onRecord: () => _record(savedGoal),
                   onHistory: () => _openHistory(savedGoal),
+                  onRevise: () => _openGoalForm(savedGoal: savedGoal),
                 );
               },
             );
@@ -193,19 +201,24 @@ class _GoalCard extends StatelessWidget {
     required this.referenceDay,
     required this.onRecord,
     required this.onHistory,
+    required this.onRevise,
   });
 
   final SavedCumulativeGoal savedGoal;
   final DateTime referenceDay;
   final VoidCallback onRecord;
   final VoidCallback onHistory;
+  final VoidCallback onRevise;
 
   @override
   Widget build(BuildContext context) {
     final goal = savedGoal.goal;
     final progress = goal.progressOn(referenceDay);
-    final deadline = goal.endsOn;
-    final expired = deadline != null && referenceDay.isAfter(deadline);
+    final active = goal.revisionOn(referenceDay) ?? goal.revisions.first;
+    final deadline = active.endsOn;
+    final recordingDeadline = goal.endsOn;
+    final expired =
+        recordingDeadline != null && referenceDay.isAfter(recordingDeadline);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -221,7 +234,7 @@ class _GoalCard extends StatelessWidget {
             if (progress == null)
               const Text('目標の開始前です。')
             else ...[
-              Text('${progress.total} / ${goal.target} 回'),
+              Text('${progress.total} / ${active.target} 回'),
               const SizedBox(height: 8),
               LinearProgressIndicator(
                 value: progress.ratio.clamp(0, 1).toDouble(),
@@ -243,6 +256,8 @@ class _GoalCard extends StatelessWidget {
                   child: const Text('今日の回数を記録'),
                 ),
               ],
+              if (goal.canReviseOn(referenceDay))
+                TextButton(onPressed: onRevise, child: const Text('目標条件を変更')),
               const SizedBox(height: 16),
               ExpansionTile(
                 key: PageStorageKey(savedGoal.id),
@@ -266,10 +281,16 @@ class _GoalCard extends StatelessWidget {
 }
 
 class _GoalForm extends StatefulWidget {
-  const _GoalForm({required this.repository, required this.today});
+  const _GoalForm({
+    required this.repository,
+    required this.today,
+    this.savedGoal,
+  });
 
   final CumulativeGoalRepository repository;
   final DateTime Function() today;
+  final SavedCumulativeGoal? savedGoal;
+  bool get revising => savedGoal != null;
 
   @override
   State<_GoalForm> createState() => _GoalFormState();
@@ -278,9 +299,13 @@ class _GoalForm extends StatefulWidget {
 class _GoalFormState extends State<_GoalForm> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
-  final _count = TextEditingController();
+  late final _count = TextEditingController(
+    text: widget.revising ? widget.savedGoal!.goal.target.toString() : null,
+  );
   late final DateTime _startsOn = calendarDay(widget.today());
-  DateTime? _deadline;
+  late DateTime? _deadline = widget.revising
+      ? widget.savedGoal!.goal.endsOn
+      : null;
   String? _error;
   bool _saving = false;
 
@@ -292,12 +317,17 @@ class _GoalFormState extends State<_GoalForm> {
   }
 
   Future<void> _pickDeadline() async {
-    final first = DateTime(_startsOn.year, _startsOn.month, _startsOn.day);
+    final firstDay = widget.revising ? calendarDay(widget.today()) : _startsOn;
+    final first = DateTime(firstDay.year, firstDay.month, firstDay.day);
+    final deadline = _deadline;
+    final last = DateTime(first.year + 20, 12, 31);
     final chosen = await showDatePicker(
       context: context,
-      initialDate: _deadline ?? first,
+      initialDate: deadline == null || calendarDay(deadline).isBefore(firstDay)
+          ? first
+          : deadline,
       firstDate: first,
-      lastDate: DateTime(first.year + 20, 12, 31),
+      lastDate: deadline != null && deadline.isAfter(last) ? deadline : last,
     );
     if (mounted && chosen != null) setState(() => _deadline = chosen);
   }
@@ -310,16 +340,29 @@ class _GoalFormState extends State<_GoalForm> {
       _error = null;
     });
     try {
-      await widget.repository.create(
-        CumulativeGoal(
-          name: _name.text,
+      if (widget.savedGoal case final savedGoal?) {
+        await widget.repository.revise(
+          goalId: savedGoal.id,
           target: count,
-          startsOn: _startsOn,
           endsOn: _deadline,
-        ),
-      );
+          today: widget.today(),
+        );
+      } else {
+        await widget.repository.create(
+          CumulativeGoal(
+            name: _name.text,
+            target: count,
+            startsOn: _startsOn,
+            endsOn: _deadline,
+          ),
+        );
+      }
     } on ArgumentError {
-      _showError('目標の期間と入力内容を確認してください。');
+      _showError(
+        widget.revising
+            ? '期間内に変更し、期限は今日以降で記録が収まる日を選んでください。'
+            : '目標の期間と入力内容を確認してください。',
+      );
       return;
     } catch (_) {
       _showError('保存できませんでした。もう一度お試しください。');
@@ -341,24 +384,29 @@ class _GoalFormState extends State<_GoalForm> {
     canPop: !_saving,
     child: AlertDialog(
       scrollable: true,
-      title: const Text('累積目標を作る'),
+      title: Text(widget.revising ? '目標条件を変更' : '累積目標を作る'),
       content: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextFormField(
-              controller: _name,
-              enabled: !_saving,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: '目標名'),
-              validator: (text) =>
-                  (text ?? '').trim().isEmpty ? '目標名を入力してください。' : null,
-            ),
+            if (widget.savedGoal case final savedGoal?) ...[
+              Text(savedGoal.goal.name),
+              const SizedBox(height: 12),
+            ] else
+              TextFormField(
+                controller: _name,
+                enabled: !_saving,
+                autofocus: true,
+                decoration: const InputDecoration(labelText: '目標名'),
+                validator: (text) =>
+                    (text ?? '').trim().isEmpty ? '目標名を入力してください。' : null,
+              ),
             TextFormField(
               controller: _count,
               enabled: !_saving,
+              autofocus: widget.revising,
               decoration: const InputDecoration(
                 labelText: '目標回数',
                 suffixText: '回',

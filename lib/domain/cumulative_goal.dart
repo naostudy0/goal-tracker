@@ -11,6 +11,32 @@ final class Contribution {
   final int count;
 }
 
+final class CumulativeRevision {
+  CumulativeRevision({
+    required DateTime effectiveOn,
+    required this.target,
+    DateTime? endsOn,
+  }) : effectiveOn = calendarDay(effectiveOn),
+       endsOn = endsOn == null ? null : calendarDay(endsOn) {
+    if (target < 1 || target > CumulativeGoal.maxCount) {
+      throw ArgumentError.value(target, 'target');
+    }
+    if (this.endsOn case final deadline?
+        when deadline.isBefore(this.effectiveOn)) {
+      throw ArgumentError.value(endsOn, 'endsOn');
+    }
+  }
+
+  final DateTime effectiveOn;
+  final int target;
+  final DateTime? endsOn;
+
+  int? plannedDaysFrom(DateTime start) => switch (endsOn) {
+    final deadline? => deadline.difference(start).inDays + 1,
+    null => null,
+  };
+}
+
 /// The target and its contributions. Progress is derived from the records.
 final class CumulativeGoal {
   CumulativeGoal({
@@ -19,17 +45,37 @@ final class CumulativeGoal {
     required DateTime startsOn,
     DateTime? endsOn,
     Iterable<Contribution> contributions = const [],
+    Iterable<CumulativeRevision>? revisions,
   }) : name = name.trim(),
        startsOn = calendarDay(startsOn),
        endsOn = endsOn == null ? null : calendarDay(endsOn),
-       contributions = List.unmodifiable(contributions) {
+       contributions = List.unmodifiable(contributions),
+       revisions = List.unmodifiable(
+         revisions ??
+             [
+               CumulativeRevision(
+                 effectiveOn: startsOn,
+                 target: target,
+                 endsOn: endsOn,
+               ),
+             ],
+       ) {
     if (this.name.isEmpty) throw ArgumentError.value(name, 'name');
-    if (target < 1 || target > maxCount) {
-      throw ArgumentError.value(target, 'target');
+    final versions = this.revisions;
+    if (versions.isEmpty ||
+        versions.first.effectiveOn != this.startsOn ||
+        versions.last.target != target ||
+        versions.last.endsOn != this.endsOn) {
+      throw ArgumentError('The revisions do not match the goal.');
     }
-    final deadline = this.endsOn;
-    if (deadline != null && deadline.isBefore(this.startsOn)) {
-      throw ArgumentError.value(endsOn, 'endsOn');
+    for (var i = 1; i < versions.length; i++) {
+      final previous = versions[i - 1];
+      final day = versions[i].effectiveOn;
+      final deadline = previous.endsOn;
+      if (day.isBefore(previous.effectiveOn) ||
+          (deadline != null && day.isAfter(deadline))) {
+        throw ArgumentError('The revision is outside the prior goal period.');
+      }
     }
     if (this.contributions.any((entry) => !_includes(entry.day))) {
       throw ArgumentError('Contributions must fall within the goal period.');
@@ -43,6 +89,45 @@ final class CumulativeGoal {
   final DateTime startsOn;
   final DateTime? endsOn;
   final List<Contribution> contributions;
+  final List<CumulativeRevision> revisions;
+
+  bool canReviseOn(DateTime day) {
+    final effectiveOn = calendarDay(day);
+    return _includes(effectiveOn) &&
+        !effectiveOn.isBefore(revisions.last.effectiveOn);
+  }
+
+  CumulativeGoal revise({
+    required int target,
+    required DateTime? endsOn,
+    required DateTime today,
+  }) {
+    if (!canReviseOn(today)) {
+      throw ArgumentError('The goal is outside its revision period.');
+    }
+    final version = CumulativeRevision(
+      effectiveOn: today,
+      target: target,
+      endsOn: endsOn,
+    );
+    if (version.target == this.target && version.endsOn == this.endsOn) {
+      return this;
+    }
+    return CumulativeGoal(
+      name: name,
+      target: target,
+      startsOn: startsOn,
+      endsOn: version.endsOn,
+      contributions: contributions,
+      revisions: [...revisions, version],
+    );
+  }
+
+  CumulativeRevision? revisionOn(DateTime referenceDate) {
+    final day = calendarDay(referenceDate);
+    if (day.isBefore(startsOn)) return null;
+    return revisions.lastWhere((version) => !version.effectiveOn.isAfter(day));
+  }
 
   Contribution newContribution({
     required int count,
@@ -59,31 +144,30 @@ final class CumulativeGoal {
 
   CumulativeProgress? progressOn(DateTime referenceDate) {
     final day = calendarDay(referenceDate);
-    if (day.isBefore(startsOn)) return null;
+    final version = revisionOn(day);
+    if (version == null) return null;
     final total = contributions
         .where((entry) => !entry.day.isAfter(day))
         .fold(0, (total, entry) => total + entry.count);
-    final remaining = _remainingAfter(total);
-    final deadline = endsOn;
+    final remaining = _remainingAfter(total, version.target);
+    final deadline = version.endsOn;
     final daysLeft = deadline == null ? 0 : deadline.difference(day).inDays + 1;
     return CumulativeProgress(
       total: total,
       remaining: remaining,
-      ratio: total / target,
+      ratio: total / version.target,
       dailyPace: daysLeft > 0 ? (remaining + daysLeft - 1) ~/ daysLeft : null,
     );
   }
 
   RemainingHistory? remainingHistoryOn(DateTime referenceDate) {
     final day = calendarDay(referenceDate);
-    if (day.isBefore(startsOn)) return null;
-
-    final deadline = endsOn;
+    final version = revisionOn(day);
+    if (version == null) return null;
+    final deadline = version.endsOn;
     final through = deadline != null && day.isAfter(deadline) ? deadline : day;
     final elapsedDays = through.difference(startsOn).inDays + 1;
-    final plannedDays = deadline == null
-        ? null
-        : deadline.difference(startsOn).inDays + 1;
+    final plannedDays = version.plannedDaysFrom(startsOn);
     final countsByDay = <int, int>{};
     for (final entry in contributions) {
       if (entry.day.isAfter(through)) continue;
@@ -95,11 +179,22 @@ final class CumulativeGoal {
       );
     }
 
-    final records = [RemainingPoint(elapsedDays: 0, remaining: target)];
+    final records = [
+      RemainingPoint(elapsedDays: 0, remaining: revisions.first.target),
+    ];
+    final versionsByOffset = {
+      for (final revision in revisions)
+        if (!revision.effectiveOn.isAfter(through))
+          revision.effectiveOn.difference(startsOn).inDays + 1: revision.target,
+    };
+    final offsets = {...countsByDay.keys, ...versionsByOffset.keys}.toList()
+      ..sort();
     var total = 0;
-    for (final offset in countsByDay.keys.toList()..sort()) {
-      total += countsByDay[offset]!;
-      final remaining = _remainingAfter(total);
+    var activeTarget = revisions.first.target;
+    for (final offset in offsets) {
+      total += countsByDay[offset] ?? 0;
+      activeTarget = versionsByOffset[offset] ?? activeTarget;
+      final remaining = _remainingAfter(total, activeTarget);
       if (remaining != records.last.remaining) {
         records.add(RemainingPoint(elapsedDays: offset, remaining: remaining));
       }
@@ -108,7 +203,7 @@ final class CumulativeGoal {
       records.add(
         RemainingPoint(
           elapsedDays: elapsedDays,
-          remaining: _remainingAfter(total),
+          remaining: _remainingAfter(total, activeTarget),
         ),
       );
     }
@@ -118,11 +213,12 @@ final class CumulativeGoal {
       actual: records,
       idealRemaining: plannedDays == null
           ? null
-          : target * (plannedDays - elapsedDays) / plannedDays,
+          : version.target * (plannedDays - elapsedDays) / plannedDays,
     );
   }
 
-  int _remainingAfter(int total) => total < target ? target - total : 0;
+  int _remainingAfter(int total, int target) =>
+      total < target ? target - total : 0;
 
   bool _includes(DateTime day) {
     final deadline = endsOn;

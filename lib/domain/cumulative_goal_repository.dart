@@ -12,6 +12,13 @@ abstract interface class CumulativeGoalRepository {
   /// must be atomic. Returns false if a goal already exists.
   Future<bool> restoreIntoEmpty(CumulativeGoal goal);
 
+  Future<void> revise({
+    required int goalId,
+    required int target,
+    required DateTime? endsOn,
+    required DateTime today,
+  });
+
   Future<List<SavedContribution>> loadHistory(int goalId);
 
   Future<void> saveContribution({

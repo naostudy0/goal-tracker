@@ -25,15 +25,27 @@ class Contributions extends Table {
   IntColumn get count => integer()();
 }
 
-@DriftDatabase(tables: [Goals, Contributions])
+@DataClassName('StoredGoalRevision')
+class GoalRevisions extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(Goals, #id)();
+  TextColumn get effectiveOn => text()();
+  IntColumn get target => integer()();
+  TextColumn get endsOn => text().nullable()();
+}
+
+@DriftDatabase(tables: [Goals, Contributions, GoalRevisions])
 class GoalDatabase extends _$GoalDatabase {
   GoalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (migrator, from, to) async {
+      if (from < 2) await migrator.createTable(goalRevisions);
+    },
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }
@@ -51,16 +63,25 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
         )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
         if (goals.isEmpty) return [];
 
-        final entries = await (_database.select(
-          _database.contributions,
-        )..orderBy([(table) => OrderingTerm.asc(table.id)])).get();
+        final entries = await _contributions().get();
         final byGoal = <int, List<Contribution>>{};
         for (final entry in entries) {
           (byGoal[entry.goalId] ??= []).add(_toContribution(entry));
         }
+        final revisionsByGoal = <int, List<CumulativeRevision>>{};
+        for (final row in await _revisions().get()) {
+          (revisionsByGoal[row.goalId] ??= []).add(_toRevision(row));
+        }
         return [
           for (final goal in goals)
-            (id: goal.id, goal: _toDomain(goal, byGoal[goal.id] ?? const [])),
+            (
+              id: goal.id,
+              goal: _toDomain(
+                goal,
+                contributions: byGoal[goal.id] ?? const [],
+                revisions: revisionsByGoal[goal.id],
+              ),
+            ),
         ];
       });
 
@@ -88,14 +109,62 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
             name: goal.name,
             target: goal.target,
             startsOn: _dateText(goal.startsOn),
-            endsOn: Value(goal.endsOn == null ? null : _dateText(goal.endsOn!)),
+            endsOn: Value(_nullableDateText(goal.endsOn)),
           ),
         );
     for (final entry in goal.contributions) {
       await _insertContribution(goalId, entry);
     }
+    if (goal.revisions.length > 1) {
+      for (final revision in goal.revisions) {
+        await _insertRevision(goalId, revision);
+      }
+    }
     return goalId;
   }
+
+  @override
+  Future<void> revise({
+    required int goalId,
+    required int target,
+    required DateTime? endsOn,
+    required DateTime today,
+  }) => _database.transaction(() async {
+    final row = await (_database.select(
+      _database.goals,
+    )..where((table) => table.id.equals(goalId))).getSingleOrNull();
+    if (row == null) throw StateError('Goal not found.');
+    final records =
+        await (_contributions()..where((table) => table.goalId.equals(goalId)))
+            .get();
+    final revisions =
+        await (_revisions()..where((table) => table.goalId.equals(goalId)))
+            .get();
+    final current = _toDomain(
+      row,
+      contributions: records.map(_toContribution),
+      revisions: revisions.isEmpty ? null : revisions.map(_toRevision),
+    );
+    final revised = current.revise(
+      target: target,
+      endsOn: endsOn,
+      today: today,
+    );
+    if (identical(current, revised)) return;
+
+    if (revisions.isEmpty) {
+      await _insertRevision(goalId, current.revisions.first);
+    }
+    await _insertRevision(goalId, revised.revisions.last);
+    await (_database.update(
+      _database.goals,
+    )..where((table) => table.id.equals(goalId))).write(
+      GoalsCompanion(
+        target: Value(revised.target),
+        endsOn: Value(_nullableDateText(revised.endsOn)),
+      ),
+    );
+  });
 
   @override
   Future<List<SavedContribution>> loadHistory(int goalId) async {
@@ -163,19 +232,49 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
     int contributionId,
   ) => table.goalId.equals(goalId) & table.id.equals(contributionId);
 
-  Contribution _toContribution(StoredContribution row) =>
-      Contribution(day: DateTime.parse(row.day), count: row.count);
-
   CumulativeGoal _toDomain(
-    StoredGoal row, [
+    StoredGoal row, {
     Iterable<Contribution> contributions = const [],
-  ]) => CumulativeGoal(
+    Iterable<CumulativeRevision>? revisions,
+  }) => CumulativeGoal(
     name: row.name,
     target: row.target,
     startsOn: DateTime.parse(row.startsOn),
     endsOn: row.endsOn == null ? null : DateTime.parse(row.endsOn!),
     contributions: contributions,
+    revisions: revisions,
   );
+
+  SimpleSelectStatement<$ContributionsTable, StoredContribution>
+  _contributions() =>
+      _database.select(_database.contributions)
+        ..orderBy([(table) => OrderingTerm.asc(table.id)]);
+
+  SimpleSelectStatement<$GoalRevisionsTable, StoredGoalRevision> _revisions() =>
+      _database.select(_database.goalRevisions)
+        ..orderBy([(table) => OrderingTerm.asc(table.id)]);
+
+  Contribution _toContribution(StoredContribution row) =>
+      Contribution(day: DateTime.parse(row.day), count: row.count);
+
+  CumulativeRevision _toRevision(StoredGoalRevision row) => CumulativeRevision(
+    effectiveOn: DateTime.parse(row.effectiveOn),
+    target: row.target,
+    endsOn: row.endsOn == null ? null : DateTime.parse(row.endsOn!),
+  );
+
+  Future<void> _insertRevision(int goalId, CumulativeRevision revision) async {
+    await _database
+        .into(_database.goalRevisions)
+        .insert(
+          GoalRevisionsCompanion.insert(
+            goalId: goalId,
+            effectiveOn: _dateText(revision.effectiveOn),
+            target: revision.target,
+            endsOn: Value(_nullableDateText(revision.endsOn)),
+          ),
+        );
+  }
 
   Future<void> _insertContribution(int goalId, Contribution entry) async {
     await _database
@@ -190,4 +289,7 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
   }
 
   String _dateText(DateTime date) => date.toIso8601String().split('T').first;
+
+  String? _nullableDateText(DateTime? date) =>
+      date == null ? null : _dateText(date);
 }

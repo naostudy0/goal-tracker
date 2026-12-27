@@ -24,18 +24,20 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
 
   @override
   Future<List<SavedCumulativeGoal>> loadAll() async => [
-    for (final entry in _goals.entries)
-      (
-        id: entry.key,
-        goal: CumulativeGoal(
-          name: entry.value.name,
-          target: entry.value.target,
-          startsOn: entry.value.startsOn,
-          endsOn: entry.value.endsOn,
-          contributions: _history[entry.key]!.values,
-        ),
-      ),
+    for (final id in _goals.keys) (id: id, goal: _withHistory(id)),
   ];
+
+  CumulativeGoal _withHistory(int id) {
+    final goal = _goals[id]!;
+    return CumulativeGoal(
+      name: goal.name,
+      target: goal.target,
+      startsOn: goal.startsOn,
+      endsOn: goal.endsOn,
+      revisions: goal.revisions,
+      contributions: _history[id]!.values,
+    );
+  }
 
   @override
   Future<int> create(CumulativeGoal goal) async => _insert(goal);
@@ -45,6 +47,17 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
     if (_goals.isNotEmpty) return false;
     _insert(goal);
     return true;
+  }
+
+  @override
+  Future<void> revise({
+    required int goalId,
+    required int target,
+    required DateTime? endsOn,
+    required DateTime today,
+  }) async {
+    _goals[goalId] = _withHistory(goalId)
+        .revise(target: target, endsOn: endsOn, today: today);
   }
 
   @override

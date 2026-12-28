@@ -32,7 +32,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('共通記録を追加'));
+    expect(find.widgetWithText(AppBar, '追加記録'), findsOneWidget);
+    expect(find.text('追加記録はまだありません。'), findsOneWidget);
+    await tester.tap(find.text('記録を追加'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '0');
     await tester.tap(find.text('未記録'));

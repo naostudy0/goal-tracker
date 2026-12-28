@@ -166,7 +166,7 @@ class _GoalLibraryViewState extends State<GoalLibraryView> {
                         onPressed: _busy
                             ? null
                             : () => widget.openJournal!(entry),
-                        child: const Text('共通記録'),
+                        child: const Text('追加記録'),
                       ),
                     TextButton(
                       onPressed: _busy ? null : () => _edit(entry),

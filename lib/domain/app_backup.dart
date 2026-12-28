@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+typedef BackupTextWriter = Future<void> Function(String text);
 
 typedef BackupCounts = ({int goals, int records});
 
@@ -7,8 +7,8 @@ abstract interface class PreparedAppBackup {
 }
 
 abstract interface class AppBackupRepository {
-  Future<Uint8List> export(DateTime now);
-  Future<PreparedAppBackup> inspect(Uint8List bytes);
+  Future<void> export(DateTime now, BackupTextWriter write);
+  Future<PreparedAppBackup> inspect(Stream<List<int>> contents);
   Future<bool> canRestoreIntoEmpty();
   Future<bool> restoreIntoEmpty(PreparedAppBackup backup);
 }

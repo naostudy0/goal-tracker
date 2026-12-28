@@ -85,10 +85,11 @@ class _BackupRepository implements AppBackupRepository {
   final FakeCumulativeGoalRepository goals;
 
   @override
-  Future<Uint8List> export(DateTime now) async => Uint8List.fromList([1]);
+  Future<void> export(DateTime now, BackupTextWriter write) => write('{}');
 
   @override
-  Future<PreparedAppBackup> inspect(Uint8List bytes) async => _Backup();
+  Future<PreparedAppBackup> inspect(Stream<List<int>> contents) async =>
+      _Backup();
 
   @override
   Future<bool> canRestoreIntoEmpty() => goals.canRestoreIntoEmpty();
@@ -114,14 +115,18 @@ class _Files implements BackupFiles {
   String? fileName;
 
   @override
-  Future<Uint8List?> open({required String mimeType}) async => Uint8List(1);
+  Future<T?> open<T>({
+    required String mimeType,
+    required Future<T> Function(Stream<List<int>>) read,
+  }) => read(Stream.value(Uint8List(1)));
 
   @override
   Future<bool> save({
     required String mimeType,
     required String fileName,
-    required Uint8List contents,
+    required Future<void> Function(BackupTextWriter) write,
   }) async {
+    await write((_) async {});
     this.fileName = fileName;
     return true;
   }

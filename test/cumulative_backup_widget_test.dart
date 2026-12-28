@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/data/backup/backup_files.dart';
 import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
+import 'package:goal_tracker/domain/app_backup.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -167,18 +170,26 @@ class _Files implements BackupFiles {
   PlatformException? openError;
 
   @override
-  Future<Uint8List?> open({required String mimeType}) async {
+  Future<T?> open<T>({
+    required String mimeType,
+    required Future<T> Function(Stream<List<int>>) read,
+  }) async {
     if (openError case final error?) throw error;
-    return selected;
+    final bytes = selected;
+    return bytes == null ? null : read(Stream.value(bytes));
   }
 
   @override
   Future<bool> save({
     required String mimeType,
     required String fileName,
-    required Uint8List contents,
+    required Future<void> Function(BackupTextWriter) write,
   }) async {
-    exported = contents;
+    final buffer = StringBuffer();
+    await write((text) async {
+      buffer.write(text);
+    });
+    exported = Uint8List.fromList(utf8.encode(buffer.toString()));
     return true;
   }
 }

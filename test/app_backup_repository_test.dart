@@ -30,11 +30,11 @@ void main() {
       final repo = DriftAppBackupRepository(db);
 
       expect(await repo.canRestoreIntoEmpty(), isTrue);
-      final prepared = await repo.inspect(bytes);
+      final prepared = await repo.inspect(_chunks(bytes));
       expect(prepared.counts, (goals: 4, records: 5));
       expect(await repo.canRestoreIntoEmpty(), isTrue);
       expect(await repo.restoreIntoEmpty(prepared), isTrue);
-      expect(await repo.export(_next), bytes);
+      expect(await _export(repo), bytes);
       expect(await repo.canRestoreIntoEmpty(), isFalse);
 
       final library = DriftGoalLibrary(db);
@@ -81,32 +81,57 @@ void main() {
       final root = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
       change(root);
       await expectLater(
-        repo.inspect(Uint8List.fromList(utf8.encode(jsonEncode(root)))),
+        repo.inspect(_chunks(utf8.encode(jsonEncode(root)))),
         throwsFormatException,
       );
     }
-    await expectLater(
-      repo.inspect(Uint8List(1024 * 1024 + 1)),
-      throwsFormatException,
-    );
+    await expectLater(repo.inspect(_chunks([0xff])), throwsFormatException);
     final legacy = const CumulativeBackupCodec().encode(
       CumulativeGoal(name: '架空の旧形式', target: 1, startsOn: _first),
     );
-    await expectLater(repo.inspect(legacy), throwsFormatException);
+    await expectLater(repo.inspect(_chunks(legacy)), throwsFormatException);
     expect(await repo.canRestoreIntoEmpty(), isTrue);
   });
+
+  test(
+    'round trips a large all-data file across SQLite page boundaries',
+    () async {
+      final db = GoalDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final repo = DriftAppBackupRepository(db);
+      final note = List.filled(800, '架').join();
+      await DriftManualGoalRepository(db).create(
+        ManualGoal(
+          name: '大容量の架空目標',
+          startsOn: _first,
+          activities: List.generate(
+            513,
+            (_) => ManualActivity(day: _first, reflection: note),
+          ),
+        ),
+      );
+      final bytes = await _export(repo);
+      expect(bytes.length, greaterThan(1024 * 1024));
+      final prepared = await repo.inspect(_chunks(bytes));
+      expect(prepared.counts, (goals: 1, records: 513));
+      await db.delete(db.manualActivities).go();
+      await db.delete(db.manualGoals).go();
+      expect(await repo.restoreIntoEmpty(prepared), isTrue);
+      expect(await _export(repo), bytes);
+    },
+  );
 
   test('checks for existing goals again after confirmation', () async {
     final bytes = await _sample();
     final db = GoalDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = DriftAppBackupRepository(db);
-    final prepared = await repo.inspect(bytes);
+    final prepared = await repo.inspect(_chunks(bytes));
     final habits = DriftDailyHabitRepository(db);
     await habits.create(name: '架空の既存目標', startsOn: _first, endsOn: null);
-    final before = await repo.export(_next);
+    final before = await _export(repo);
     expect(await repo.restoreIntoEmpty(prepared), isFalse);
-    expect(await repo.export(_next), before);
+    expect(await _export(repo), before);
   });
 
   test('rolls back earlier rows when a later write fails', () async {
@@ -114,7 +139,7 @@ void main() {
     final db = GoalDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     final repo = DriftAppBackupRepository(db);
-    final prepared = await repo.inspect(bytes);
+    final prepared = await repo.inspect(_chunks(bytes));
     await db.customStatement('''
       CREATE TRIGGER simulate_write_failure BEFORE INSERT ON journal_values
       BEGIN SELECT RAISE(ABORT, 'test fixture failure'); END
@@ -123,7 +148,7 @@ void main() {
     expect(await repo.canRestoreIntoEmpty(), isTrue);
     await db.customStatement('DROP TRIGGER simulate_write_failure');
     expect(await repo.restoreIntoEmpty(prepared), isTrue);
-    expect(await repo.export(_next), bytes);
+    expect(await _export(repo), bytes);
   });
 }
 
@@ -212,8 +237,23 @@ Future<Uint8List> _sample() async {
       reason: '架空の理由',
     );
     await library.close(goal, _next);
-    return await DriftAppBackupRepository(db).export(_next);
+    return await _export(DriftAppBackupRepository(db));
   } finally {
     await db.close();
   }
+}
+
+Stream<List<int>> _chunks(List<int> bytes) async* {
+  const chunkSize = 8192;
+  for (var offset = 0; offset < bytes.length; offset += chunkSize) {
+    yield bytes.skip(offset).take(chunkSize).toList();
+  }
+}
+
+Future<Uint8List> _export(DriftAppBackupRepository repository) async {
+  final buffer = StringBuffer();
+  await repository.export(_next, (text) async {
+    buffer.write(text);
+  });
+  return Uint8List.fromList(utf8.encode(buffer.toString()));
 }

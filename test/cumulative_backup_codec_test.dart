@@ -32,7 +32,7 @@ void main() {
     expect(utf8.decode(bytes), isNot(contains('remaining')));
   });
 
-  test('rejects malformed, unsupported, or oversized backups', () {
+  test('rejects malformed or unsupported backups', () {
     final goodJson = utf8.decode(codec.encode(goal));
     for (final invalid in [
       goodJson.replaceFirst('"formatVersion":1', '"formatVersion":2'),
@@ -49,14 +49,48 @@ void main() {
       );
     }
     expect(
-      () => codec.decode(Uint8List(CumulativeBackupCodec.maxFileBytes + 1)),
-      throwsFormatException,
-    );
-    expect(
       () => codec.decode(Uint8List.fromList([255])),
       throwsFormatException,
     );
   });
+
+  test(
+    'writes and reads a goal that grows beyond 1 MiB after revising',
+    () async {
+      const previousLimit = 1024 * 1024;
+      final padding = previousLimit - codec.encode(goal).length - 16;
+      final original = CumulativeGoal(
+        name: '${goal.name}${List.filled(padding, 'x').join()}',
+        target: goal.target,
+        startsOn: goal.startsOn,
+        endsOn: goal.endsOn,
+        contributions: goal.contributions,
+      );
+      expect(codec.encode(original).length, lessThan(previousLimit));
+      final edited = original.revise(
+        target: 150,
+        endsOn: original.endsOn,
+        today: DateTime.utc(2027, 1, 3),
+      );
+      final buffer = StringBuffer();
+      await codec.write(edited, (chunk) async {
+        buffer.write(chunk);
+      });
+      final bytes = utf8.encode(buffer.toString());
+      expect(bytes.length, greaterThan(previousLimit));
+
+      Stream<List<int>> chunks() async* {
+        yield bytes.sublist(0, 100);
+        yield bytes.sublist(100, 900000);
+        yield bytes.sublist(900000);
+      }
+
+      final decoded = await codec.read(chunks());
+      expect(decoded.name, original.name);
+      expect(decoded.revisions.map((revision) => revision.target), [100, 150]);
+      expect(decoded.contributions.map((record) => record.count), [25, 0]);
+    },
+  );
 
   test(
     'round-trips revised goals and rejects inconsistent version two data',

@@ -186,7 +186,7 @@ void main() {
   });
 
   testWidgets(
-    'revises a goal and toggles ideal lines without changing actuals',
+    'keeps the chosen ideal lines when saving a contribution reloads the home',
     (tester) async {
       tester.view.physicalSize = const Size(420, 1100);
       tester.view.devicePixelRatio = 1;
@@ -237,6 +237,24 @@ void main() {
       expect(shown, hasLength(3));
       expect(shown.first.spots, lines.first.spots);
       expect(find.text('実績（実線） 残り 125 回'), findsOneWidget);
+
+      final currentLabel = find.textContaining('第2版');
+      await tester.ensureVisible(currentLabel);
+      await tester.tap(currentLabel);
+      await tester.pumpAndSettle();
+
+      final record = find.text('今日の回数を記録');
+      await tester.ensureVisible(record);
+      await tester.tap(record);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), '10');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      final rebuilt = tester.widget<LineChart>(chart).data.lineBarsData;
+      expect(rebuilt, hasLength(2));
+      expect(rebuilt.last.spots.first.y, 100);
+      expect(find.text('実績（実線） 残り 115 回'), findsOneWidget);
     },
   );
 }

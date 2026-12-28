@@ -266,6 +266,7 @@ class _GoalCard extends StatelessWidget {
                 childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
                 children: [
                   CumulativeRemainingChart(
+                    key: const PageStorageKey('ideal-line-visibility'),
                     goal: goal,
                     referenceDay: referenceDay,
                   ),

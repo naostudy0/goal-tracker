@@ -637,16 +637,377 @@ class ContributionsCompanion extends UpdateCompanion<StoredContribution> {
   }
 }
 
+class $GoalRevisionsTable extends GoalRevisions
+    with TableInfo<$GoalRevisionsTable, StoredGoalRevision> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GoalRevisionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES goals (id)',
+    ),
+  );
+  static const VerificationMeta _effectiveOnMeta = const VerificationMeta(
+    'effectiveOn',
+  );
+  @override
+  late final GeneratedColumn<String> effectiveOn = GeneratedColumn<String>(
+    'effective_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetMeta = const VerificationMeta('target');
+  @override
+  late final GeneratedColumn<int> target = GeneratedColumn<int>(
+    'target',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsOnMeta = const VerificationMeta('endsOn');
+  @override
+  late final GeneratedColumn<String> endsOn = GeneratedColumn<String>(
+    'ends_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    goalId,
+    effectiveOn,
+    target,
+    endsOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'goal_revisions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredGoalRevision> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('effective_on')) {
+      context.handle(
+        _effectiveOnMeta,
+        effectiveOn.isAcceptableOrUnknown(
+          data['effective_on']!,
+          _effectiveOnMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_effectiveOnMeta);
+    }
+    if (data.containsKey('target')) {
+      context.handle(
+        _targetMeta,
+        target.isAcceptableOrUnknown(data['target']!, _targetMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetMeta);
+    }
+    if (data.containsKey('ends_on')) {
+      context.handle(
+        _endsOnMeta,
+        endsOn.isAcceptableOrUnknown(data['ends_on']!, _endsOnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredGoalRevision map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredGoalRevision(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      effectiveOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}effective_on'],
+      )!,
+      target: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target'],
+      )!,
+      endsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends_on'],
+      ),
+    );
+  }
+
+  @override
+  $GoalRevisionsTable createAlias(String alias) {
+    return $GoalRevisionsTable(attachedDatabase, alias);
+  }
+}
+
+class StoredGoalRevision extends DataClass
+    implements Insertable<StoredGoalRevision> {
+  final int id;
+  final int goalId;
+  final String effectiveOn;
+  final int target;
+  final String? endsOn;
+  const StoredGoalRevision({
+    required this.id,
+    required this.goalId,
+    required this.effectiveOn,
+    required this.target,
+    this.endsOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['goal_id'] = Variable<int>(goalId);
+    map['effective_on'] = Variable<String>(effectiveOn);
+    map['target'] = Variable<int>(target);
+    if (!nullToAbsent || endsOn != null) {
+      map['ends_on'] = Variable<String>(endsOn);
+    }
+    return map;
+  }
+
+  GoalRevisionsCompanion toCompanion(bool nullToAbsent) {
+    return GoalRevisionsCompanion(
+      id: Value(id),
+      goalId: Value(goalId),
+      effectiveOn: Value(effectiveOn),
+      target: Value(target),
+      endsOn: endsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endsOn),
+    );
+  }
+
+  factory StoredGoalRevision.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredGoalRevision(
+      id: serializer.fromJson<int>(json['id']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      effectiveOn: serializer.fromJson<String>(json['effectiveOn']),
+      target: serializer.fromJson<int>(json['target']),
+      endsOn: serializer.fromJson<String?>(json['endsOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'goalId': serializer.toJson<int>(goalId),
+      'effectiveOn': serializer.toJson<String>(effectiveOn),
+      'target': serializer.toJson<int>(target),
+      'endsOn': serializer.toJson<String?>(endsOn),
+    };
+  }
+
+  StoredGoalRevision copyWith({
+    int? id,
+    int? goalId,
+    String? effectiveOn,
+    int? target,
+    Value<String?> endsOn = const Value.absent(),
+  }) => StoredGoalRevision(
+    id: id ?? this.id,
+    goalId: goalId ?? this.goalId,
+    effectiveOn: effectiveOn ?? this.effectiveOn,
+    target: target ?? this.target,
+    endsOn: endsOn.present ? endsOn.value : this.endsOn,
+  );
+  StoredGoalRevision copyWithCompanion(GoalRevisionsCompanion data) {
+    return StoredGoalRevision(
+      id: data.id.present ? data.id.value : this.id,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      effectiveOn: data.effectiveOn.present
+          ? data.effectiveOn.value
+          : this.effectiveOn,
+      target: data.target.present ? data.target.value : this.target,
+      endsOn: data.endsOn.present ? data.endsOn.value : this.endsOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredGoalRevision(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('effectiveOn: $effectiveOn, ')
+          ..write('target: $target, ')
+          ..write('endsOn: $endsOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, goalId, effectiveOn, target, endsOn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredGoalRevision &&
+          other.id == this.id &&
+          other.goalId == this.goalId &&
+          other.effectiveOn == this.effectiveOn &&
+          other.target == this.target &&
+          other.endsOn == this.endsOn);
+}
+
+class GoalRevisionsCompanion extends UpdateCompanion<StoredGoalRevision> {
+  final Value<int> id;
+  final Value<int> goalId;
+  final Value<String> effectiveOn;
+  final Value<int> target;
+  final Value<String?> endsOn;
+  const GoalRevisionsCompanion({
+    this.id = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.effectiveOn = const Value.absent(),
+    this.target = const Value.absent(),
+    this.endsOn = const Value.absent(),
+  });
+  GoalRevisionsCompanion.insert({
+    this.id = const Value.absent(),
+    required int goalId,
+    required String effectiveOn,
+    required int target,
+    this.endsOn = const Value.absent(),
+  }) : goalId = Value(goalId),
+       effectiveOn = Value(effectiveOn),
+       target = Value(target);
+  static Insertable<StoredGoalRevision> custom({
+    Expression<int>? id,
+    Expression<int>? goalId,
+    Expression<String>? effectiveOn,
+    Expression<int>? target,
+    Expression<String>? endsOn,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (goalId != null) 'goal_id': goalId,
+      if (effectiveOn != null) 'effective_on': effectiveOn,
+      if (target != null) 'target': target,
+      if (endsOn != null) 'ends_on': endsOn,
+    });
+  }
+
+  GoalRevisionsCompanion copyWith({
+    Value<int>? id,
+    Value<int>? goalId,
+    Value<String>? effectiveOn,
+    Value<int>? target,
+    Value<String?>? endsOn,
+  }) {
+    return GoalRevisionsCompanion(
+      id: id ?? this.id,
+      goalId: goalId ?? this.goalId,
+      effectiveOn: effectiveOn ?? this.effectiveOn,
+      target: target ?? this.target,
+      endsOn: endsOn ?? this.endsOn,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (effectiveOn.present) {
+      map['effective_on'] = Variable<String>(effectiveOn.value);
+    }
+    if (target.present) {
+      map['target'] = Variable<int>(target.value);
+    }
+    if (endsOn.present) {
+      map['ends_on'] = Variable<String>(endsOn.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalRevisionsCompanion(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('effectiveOn: $effectiveOn, ')
+          ..write('target: $target, ')
+          ..write('endsOn: $endsOn')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$GoalDatabase extends GeneratedDatabase {
   _$GoalDatabase(QueryExecutor e) : super(e);
   $GoalDatabaseManager get managers => $GoalDatabaseManager(this);
   late final $GoalsTable goals = $GoalsTable(this);
   late final $ContributionsTable contributions = $ContributionsTable(this);
+  late final $GoalRevisionsTable goalRevisions = $GoalRevisionsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities => [goals, contributions];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    goals,
+    contributions,
+    goalRevisions,
+  ];
 }
 
 typedef $$GoalsTableCreateCompanionBuilder = GoalsCompanion Function({
@@ -681,6 +1042,24 @@ final class $$GoalsTableReferences
     ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<int>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_contributionsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GoalRevisionsTable, List<StoredGoalRevision>>
+  _goalRevisionsRefsTable(_$GoalDatabase db) => MultiTypedResultKey.fromTable(
+    db.goalRevisions,
+    aliasName: 'goals__id__goal_revisions__goal_id',
+  );
+
+  $$GoalRevisionsTableProcessedTableManager get goalRevisionsRefs {
+    final manager = $$GoalRevisionsTableTableManager(
+      $_db,
+      $_db.goalRevisions,
+    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_goalRevisionsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -736,6 +1115,31 @@ class $$GoalsTableFilterComposer extends Composer<_$GoalDatabase, $GoalsTable> {
           }) => $$ContributionsTableFilterComposer(
             $db: $db,
             $table: $db.contributions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> goalRevisionsRefs(
+    Expression<bool> Function($$GoalRevisionsTableFilterComposer f) f,
+  ) {
+    final $$GoalRevisionsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.goalRevisions,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalRevisionsTableFilterComposer(
+            $db: $db,
+            $table: $db.goalRevisions,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -829,6 +1233,31 @@ class $$GoalsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> goalRevisionsRefs<T extends Object>(
+    Expression<T> Function($$GoalRevisionsTableAnnotationComposer a) f,
+  ) {
+    final $$GoalRevisionsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.goalRevisions,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalRevisionsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.goalRevisions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$GoalsTableTableManager
@@ -844,7 +1273,10 @@ class $$GoalsTableTableManager
           $$GoalsTableUpdateCompanionBuilder,
           (StoredGoal, $$GoalsTableReferences),
           StoredGoal,
-          PrefetchHooks Function({bool contributionsRefs})
+          PrefetchHooks Function({
+            bool contributionsRefs,
+            bool goalRevisionsRefs,
+          })
         > {
   $$GoalsTableTableManager(_$GoalDatabase db, $GoalsTable table)
     : super(
@@ -893,38 +1325,61 @@ class $$GoalsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({contributionsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (contributionsRefs) db.contributions,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (contributionsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      StoredGoal,
-                      $GoalsTable,
-                      StoredContribution,
-                      $ContributionsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$GoalsTableReferences
-                          ._contributionsRefsTable(db),
-                      managerFromTypedResult: (p0) => $$GoalsTableReferences(
-                        db,
-                        table,
-                        p0,
-                      ).contributionsRefs,
-                      currentColumn: 'id',
-                      referencedColumn: 'goal_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({contributionsRefs = false, goalRevisionsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (contributionsRefs) db.contributions,
+                    if (goalRevisionsRefs) db.goalRevisions,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (contributionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          StoredGoal,
+                          $GoalsTable,
+                          StoredContribution,
+                          $ContributionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GoalsTableReferences
+                              ._contributionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GoalsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).contributionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'goal_id',
+                          typedResults: items,
+                        ),
+                      if (goalRevisionsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          StoredGoal,
+                          $GoalsTable,
+                          StoredGoalRevision,
+                          $GoalRevisionsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$GoalsTableReferences
+                              ._goalRevisionsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$GoalsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).goalRevisionsRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'goal_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -941,7 +1396,7 @@ typedef $$GoalsTableProcessedTableManager =
       $$GoalsTableUpdateCompanionBuilder,
       (StoredGoal, $$GoalsTableReferences),
       StoredGoal,
-      PrefetchHooks Function({bool contributionsRefs})
+      PrefetchHooks Function({bool contributionsRefs, bool goalRevisionsRefs})
     >;
 typedef $$ContributionsTableCreateCompanionBuilder =
     ContributionsCompanion Function({
@@ -1242,6 +1697,326 @@ typedef $$ContributionsTableProcessedTableManager =
       StoredContribution,
       PrefetchHooks Function({bool goalId})
     >;
+typedef $$GoalRevisionsTableCreateCompanionBuilder =
+    GoalRevisionsCompanion Function({
+      Value<int> id,
+      required int goalId,
+      required String effectiveOn,
+      required int target,
+      Value<String?> endsOn,
+    });
+typedef $$GoalRevisionsTableUpdateCompanionBuilder =
+    GoalRevisionsCompanion Function({
+      Value<int> id,
+      Value<int> goalId,
+      Value<String> effectiveOn,
+      Value<int> target,
+      Value<String?> endsOn,
+    });
+
+final class $$GoalRevisionsTableReferences
+    extends
+        BaseReferences<
+          _$GoalDatabase,
+          $GoalRevisionsTable,
+          StoredGoalRevision
+        > {
+  $$GoalRevisionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $GoalsTable _goalIdTable(_$GoalDatabase db) =>
+      db.goals.createAlias('goal_revisions__goal_id__goals__id');
+
+  $$GoalsTableProcessedTableManager get goalId {
+    final $_column = $_itemColumn<int>('goal_id')!;
+
+    final manager = $$GoalsTableTableManager(
+      $_db,
+      $_db.goals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_goalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$GoalRevisionsTableFilterComposer
+    extends Composer<_$GoalDatabase, $GoalRevisionsTable> {
+  $$GoalRevisionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get effectiveOn => $composableBuilder(
+    column: $table.effectiveOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$GoalsTableFilterComposer get goalId {
+    final $$GoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GoalRevisionsTableOrderingComposer
+    extends Composer<_$GoalDatabase, $GoalRevisionsTable> {
+  $$GoalRevisionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get effectiveOn => $composableBuilder(
+    column: $table.effectiveOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get target => $composableBuilder(
+    column: $table.target,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$GoalsTableOrderingComposer get goalId {
+    final $$GoalsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableOrderingComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GoalRevisionsTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $GoalRevisionsTable> {
+  $$GoalRevisionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get effectiveOn => $composableBuilder(
+    column: $table.effectiveOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get target =>
+      $composableBuilder(column: $table.target, builder: (column) => column);
+
+  GeneratedColumn<String> get endsOn =>
+      $composableBuilder(column: $table.endsOn, builder: (column) => column);
+
+  $$GoalsTableAnnotationComposer get goalId {
+    final $$GoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.goals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.goals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$GoalRevisionsTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $GoalRevisionsTable,
+          StoredGoalRevision,
+          $$GoalRevisionsTableFilterComposer,
+          $$GoalRevisionsTableOrderingComposer,
+          $$GoalRevisionsTableAnnotationComposer,
+          $$GoalRevisionsTableCreateCompanionBuilder,
+          $$GoalRevisionsTableUpdateCompanionBuilder,
+          (StoredGoalRevision, $$GoalRevisionsTableReferences),
+          StoredGoalRevision,
+          PrefetchHooks Function({bool goalId})
+        > {
+  $$GoalRevisionsTableTableManager(_$GoalDatabase db, $GoalRevisionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GoalRevisionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GoalRevisionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GoalRevisionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<String> effectiveOn = const Value.absent(),
+                Value<int> target = const Value.absent(),
+                Value<String?> endsOn = const Value.absent(),
+              }) => GoalRevisionsCompanion(
+                id: id,
+                goalId: goalId,
+                effectiveOn: effectiveOn,
+                target: target,
+                endsOn: endsOn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int goalId,
+                required String effectiveOn,
+                required int target,
+                Value<String?> endsOn = const Value.absent(),
+              }) => GoalRevisionsCompanion.insert(
+                id: id,
+                goalId: goalId,
+                effectiveOn: effectiveOn,
+                target: target,
+                endsOn: endsOn,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GoalRevisionsTable, StoredGoalRevision>(table),
+                  $$GoalRevisionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({goalId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (goalId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.goalId,
+                        referencedTable: $$GoalRevisionsTableReferences
+                            ._goalIdTable(db),
+                        referencedColumn: $$GoalRevisionsTableReferences
+                            ._goalIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$GoalRevisionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $GoalRevisionsTable,
+      StoredGoalRevision,
+      $$GoalRevisionsTableFilterComposer,
+      $$GoalRevisionsTableOrderingComposer,
+      $$GoalRevisionsTableAnnotationComposer,
+      $$GoalRevisionsTableCreateCompanionBuilder,
+      $$GoalRevisionsTableUpdateCompanionBuilder,
+      (StoredGoalRevision, $$GoalRevisionsTableReferences),
+      StoredGoalRevision,
+      PrefetchHooks Function({bool goalId})
+    >;
 
 class $GoalDatabaseManager {
   final _$GoalDatabase _db;
@@ -1250,4 +2025,6 @@ class $GoalDatabaseManager {
       $$GoalsTableTableManager(_db, _db.goals);
   $$ContributionsTableTableManager get contributions =>
       $$ContributionsTableTableManager(_db, _db.contributions);
+  $$GoalRevisionsTableTableManager get goalRevisions =>
+      $$GoalRevisionsTableTableManager(_db, _db.goalRevisions);
 }

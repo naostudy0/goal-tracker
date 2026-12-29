@@ -53,12 +53,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('終了済み'), findsOneWidget);
     expect(find.text('通算 25 / 100 回'), findsOneWidget);
-    await tester.tap(find.text('履歴を見る'));
+    await tester.tap(find.text('終了した架空目標'));
     await tester.pumpAndSettle();
     expect(find.text('25 回'), findsOneWidget);
     await tester.tap(find.text('25 回'));
     await tester.pumpAndSettle();
     expect(find.byType(TextFormField), findsNothing);
+    await tester.tap(find.byTooltip('目標の操作'));
+    await tester.pumpAndSettle();
+    expect(find.text('目標を終了'), findsNothing);
+    await tester.tap(find.text('目標を削除'));
+    await tester.pumpAndSettle();
+    expect(find.text('「終了した架空目標」と記録1件を削除します。'), findsOneWidget);
+    await tester.tap(find.text('キャンセル'));
+    await tester.pumpAndSettle();
+    expect(find.text('25 回'), findsOneWidget);
   });
 
   testWidgets('a closed habit only counts days through its closing date', (
@@ -92,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('目標'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('履歴を見る'));
+    await tester.tap(find.text('終了した習慣'));
     await tester.pumpAndSettle();
     expect(find.textContaining('50.0%（1/2日）'), findsOneWidget);
     expect(find.byTooltip('記録を訂正'), findsNothing);

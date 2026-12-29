@@ -18,12 +18,22 @@ import '../habits/daily_habit_views.dart';
 import '../manual/manual_goal_screen.dart';
 import '../latest/latest_value_screen.dart';
 import '../library/goal_library_view.dart';
+import '../library/goal_actions_menu.dart';
 import '../journal/goal_journal_screen.dart';
+import '../journal/goal_journal_preview.dart';
 import 'contribution_editor.dart';
 import 'cumulative_history_screen.dart';
 import 'cumulative_remaining_chart.dart';
 import 'goal_setup_dialog.dart';
 import 'home_goal_card.dart';
+
+typedef _GoalData = (
+  List<SavedCumulativeGoal>,
+  List<SavedDailyHabit>,
+  List<SavedManualGoal>,
+  List<SavedLatestValueGoal>,
+  List<GoalListEntry>,
+);
 
 class CumulativeGoalScreen extends StatefulWidget {
   const CumulativeGoalScreen({
@@ -59,19 +69,11 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Timer _midnightTimer;
   late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
   final _savingHabits = <int>{};
+  bool _openingJournal = false;
   int _tab = 0;
   late int _year = widget.today().year;
 
-  Future<
-    (
-      List<SavedCumulativeGoal>,
-      List<SavedDailyHabit>,
-      List<SavedManualGoal>,
-      List<SavedLatestValueGoal>,
-      List<GoalListEntry>,
-    )
-  >
-  _loadGoals() => (
+  Future<_GoalData> _loadGoals() => (
     widget.repository.loadAll(),
     widget.habitRepository.loadAll(),
     widget.manualRepository.loadAll(),
@@ -179,11 +181,12 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       today: widget.today,
       day: day,
       savedCount: dailyContributionCounts(goal.goal.contributions)[day],
+      onAdditional: _additionalAction((kind: GoalKind.cumulative, id: goal.id)),
     );
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openCumulativeDetail(int goalId) async {
+  Future<void> _openGoalDetail(GoalKey key) async {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -204,69 +207,203 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   body: const Center(child: CircularProgressIndicator()),
                 );
               }
-              final (items, _, _, _, entries) = snapshot.data!;
-              final item = items.where((item) => item.id == goalId).firstOrNull;
-              final entry = entries
-                  .where(
-                    (entry) =>
-                        entry.key == (kind: GoalKind.cumulative, id: goalId),
-                  )
-                  .firstOrNull;
-              if (item == null) {
-                return Scaffold(
-                  appBar: AppBar(title: const Text('目標の詳細')),
-                  body: const Center(child: Text('目標が見つかりません。')),
-                );
-              }
               return ValueListenableBuilder(
                 valueListenable: _referenceDay,
-                builder: (context, today, _) => Scaffold(
-                  appBar: AppBar(title: Text(item.goal.name)),
-                  body: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: ListView(
-                        padding: const EdgeInsets.all(16),
-                        children: [
-                          _CumulativeDetail(
-                            savedGoal: item,
-                            referenceDay: today,
-                            closedOn: entry?.closedOn,
-                            onRecord: () => _record(item),
-                            onHistory: () =>
-                                _openHistory(item, closedOn: entry?.closedOn),
-                            onRevise: () => _openRevision(item),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                builder: (context, today, _) =>
+                    _detail(context, key, snapshot.data!, today),
               );
             },
           ),
         ),
       ),
     );
+    if (mounted) _reload();
   }
 
-  Future<void> _openHistory(
-    SavedCumulativeGoal goal, {
-    DateTime? closedOn,
-  }) async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => CumulativeHistoryScreen(
-          repository: widget.repository,
-          savedGoal: goal,
-          closedOn: closedOn,
-          today: widget.today,
-          referenceDay: _referenceDay,
-        ),
-      ),
+  Widget _detail(
+    BuildContext context,
+    GoalKey key,
+    _GoalData data,
+    DateTime today,
+  ) {
+    final (goals, habits, manual, latest, entries) = data;
+    final entry = entries.where((entry) => entry.key == key).firstOrNull;
+    final closedOn = entry?.closedOn;
+    final readOnly = closedOn != null;
+    final extras = _goalExtras(entry);
+    final additional = _additionalAction(key);
+
+    Widget menu({Future<void> Function()? onRevise}) => GoalActionsMenu(
+      entry: entry,
+      repository: widget.library,
+      today: widget.today,
+      onChanged: _reload,
+      onDeleted: () => Navigator.pop(context),
+      onRevise: onRevise,
     );
-    if (mounted) _reload();
+
+    switch (key.kind) {
+      case GoalKind.cumulative:
+        final item = goals.where((item) => item.id == key.id).firstOrNull;
+        if (item != null) {
+          return Scaffold(
+            appBar: AppBar(
+              title: Text(item.goal.name),
+              actions: [
+                menu(
+                  onRevise: !readOnly && item.goal.canReviseOn(today)
+                      ? () => _openRevision(item)
+                      : null,
+                ),
+              ],
+            ),
+            body: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    _CumulativeDetail(
+                      savedGoal: item,
+                      referenceDay: today,
+                      closedOn: closedOn,
+                      onRecord: () => _record(item),
+                    ),
+                    ExpansionTile(
+                      title: const Text('記録カレンダー'),
+                      initiallyExpanded: true,
+                      maintainState: true,
+                      tilePadding: EdgeInsets.zero,
+                      children: [
+                        CumulativeCalendar(
+                          repository: widget.repository,
+                          savedGoal: item,
+                          closedOn: closedOn,
+                          today: widget.today,
+                          referenceDay: today,
+                          onChanged: _reload,
+                          onAdditional: additional,
+                        ),
+                      ],
+                    ),
+                    extras,
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+      case GoalKind.habit:
+        final item = habits.where((item) => item.id == key.id).firstOrNull;
+        if (item != null) {
+          return DailyHabitHistoryScreen(
+            key: ValueKey((item.habit.name, closedOn)),
+            savedHabit: item,
+            repository: widget.habitRepository,
+            today: widget.today,
+            referenceDay: _referenceDay,
+            closedOn: closedOn,
+            menu: menu(),
+            extras: extras,
+            onChanged: _reload,
+          );
+        }
+      case GoalKind.manual:
+        if (manual.any((item) => item.id == key.id)) {
+          return ManualGoalScreen(
+            key: ValueKey((entry?.name, closedOn)),
+            goalId: key.id,
+            readOnly: readOnly,
+            repository: widget.manualRepository,
+            today: widget.today,
+            menu: menu(),
+            extras: extras,
+            onChanged: _reload,
+            onAdditional: additional,
+          );
+        }
+      case GoalKind.latest:
+        if (latest.any((item) => item.id == key.id)) {
+          return LatestValueScreen(
+            key: ValueKey((entry?.name, closedOn)),
+            goalId: key.id,
+            readOnly: readOnly,
+            repository: widget.latestRepository,
+            today: widget.today,
+            menu: menu(),
+            extras: extras,
+            onChanged: _reload,
+            onAdditional: additional,
+          );
+        }
+    }
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('目標の詳細')),
+      body: const Center(child: Text('目標が見つかりません。')),
+    );
+  }
+
+  Widget _goalExtras(GoalListEntry? entry) {
+    if (entry == null) return const SizedBox.shrink();
+    final repository = widget.journalRepository;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (entry.description case final value?) Text(value),
+        if (entry.reason case final value?) Text('理由 $value'),
+        if (repository != null)
+          ExpansionTile(
+            title: const Text('追加記録'),
+            tilePadding: EdgeInsets.zero,
+            children: [
+              GoalJournalPreview(
+                key: ObjectKey(_goals.value),
+                goal: entry.key,
+                repository: repository,
+                onOpen: () => _openJournal(entry),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  VoidCallback? _additionalAction(GoalKey key) {
+    if (widget.journalRepository == null) return null;
+    return () async {
+      try {
+        final entries = await widget.library.loadAll();
+        final entry = entries.where((entry) => entry.key == key).firstOrNull;
+        if (mounted && entry != null) await _openJournal(entry);
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(const SnackBar(content: Text('追加記録を開けませんでした。')));
+        }
+      }
+    };
+  }
+
+  Future<void> _openJournal(GoalListEntry entry) async {
+    final repository = widget.journalRepository;
+    if (repository == null || _openingJournal) return;
+    _openingJournal = true;
+    try {
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => GoalJournalScreen(
+            goal: entry,
+            repository: repository,
+            today: widget.today,
+          ),
+        ),
+      );
+      if (mounted) _reload();
+    } finally {
+      _openingJournal = false;
+    }
   }
 
   Future<void> _openHabitForm() async {
@@ -280,26 +417,6 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       ),
     );
     if (mounted && saved == true) _reload();
-  }
-
-  Future<void> _openHabitHistory(
-    SavedDailyHabit habit, {
-    DateTime? closedOn,
-  }) async {
-    ScaffoldMessenger.of(context).clearSnackBars();
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => DailyHabitHistoryScreen(
-          savedHabit: habit,
-          repository: widget.habitRepository,
-          today: widget.today,
-          referenceDay: _referenceDay,
-          closedOn: closedOn,
-        ),
-      ),
-    );
-    if (mounted) _reload();
   }
 
   Future<void> _saveHabit(
@@ -369,30 +486,13 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openManualGoal(
-    SavedManualGoal goal, {
-    bool readOnly = false,
-  }) async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ManualGoalScreen(
-          goalId: goal.id,
-          readOnly: readOnly,
-          repository: widget.manualRepository,
-          today: widget.today,
-        ),
-      ),
-    );
-    if (mounted) _reload();
-  }
-
   Future<void> _recordManual(SavedManualGoal goal) async {
     final saved = await showManualActivity(
       context,
       goal: goal,
       repository: widget.manualRepository,
       today: widget.today,
+      onAdditional: _additionalAction((kind: GoalKind.manual, id: goal.id)),
     );
     if (mounted && saved == true) _reload();
   }
@@ -409,30 +509,13 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openLatestHistory(
-    SavedLatestValueGoal goal, {
-    bool readOnly = false,
-  }) async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LatestValueScreen(
-          goalId: goal.id,
-          readOnly: readOnly,
-          repository: widget.latestRepository,
-          today: widget.today,
-        ),
-      ),
-    );
-    if (mounted) _reload();
-  }
-
   Future<void> _recordLatest(SavedLatestValueGoal goal) async {
     final saved = await showMeasurement(
       context,
       saved: goal,
       repository: widget.latestRepository,
       today: widget.today,
+      onAdditional: _additionalAction((kind: GoalKind.latest, id: goal.id)),
     );
     if (mounted && saved == true) _reload();
   }
@@ -468,7 +551,11 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                 children: [
                   ListTile(
                     leading: const Icon(Icons.save_alt),
-                    title: const Text('バックアップ'),
+                    title: Text(
+                      widget.appBackup == null
+                          ? '累積目標1件のバックアップ'
+                          : 'すべての目標と記録のバックアップ',
+                    ),
                     onTap: _openBackup,
                   ),
                   if (widget.appBackup != null)
@@ -498,22 +585,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       year: _year,
                       changeYear: (year) => setState(() => _year = year),
                       onChanged: _reload,
-                      openCumulativeDetail: _openCumulativeDetail,
-                      openJournal: widget.journalRepository == null
-                          ? null
-                          : (entry) async {
-                              await Navigator.push<void>(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => GoalJournalScreen(
-                                    goal: entry,
-                                    repository: widget.journalRepository!,
-                                    today: widget.today,
-                                  ),
-                                ),
-                              );
-                              if (mounted) _reload();
-                            },
+                      openDetail: _openGoalDetail,
                       summary: (entry) {
                         if (entry.key.kind != GoalKind.cumulative) return null;
                         final goal = allGoals
@@ -530,49 +602,6 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                         return progress == null || revision == null
                             ? null
                             : '通算 ${progress.total} / ${revision.target} 回';
-                      },
-                      openHistory: (entry) async {
-                        final id = entry.key.id;
-                        final readOnly = entry.closedOn != null;
-                        switch (entry.key.kind) {
-                          case GoalKind.cumulative:
-                            final goal = allGoals
-                                .where((goal) => goal.id == id)
-                                .firstOrNull;
-                            if (goal != null) {
-                              await _openHistory(
-                                goal,
-                                closedOn: entry.closedOn,
-                              );
-                            }
-                          case GoalKind.habit:
-                            final habit = allHabits
-                                .where((habit) => habit.id == id)
-                                .firstOrNull;
-                            if (habit != null) {
-                              await _openHabitHistory(
-                                habit,
-                                closedOn: entry.closedOn,
-                              );
-                            }
-                          case GoalKind.manual:
-                            final goal = allManual
-                                .where((goal) => goal.id == id)
-                                .firstOrNull;
-                            if (goal != null) {
-                              await _openManualGoal(goal, readOnly: readOnly);
-                            }
-                          case GoalKind.latest:
-                            final goal = allLatest
-                                .where((goal) => goal.id == id)
-                                .firstOrNull;
-                            if (goal != null) {
-                              await _openLatestHistory(
-                                goal,
-                                readOnly: readOnly,
-                              );
-                            }
-                        }
                       },
                     );
                   }
@@ -614,7 +643,10 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                                     calendarDay(widget.today()),
                                     performed: true,
                                   ),
-                            onHistory: () => _openHabitHistory(item),
+                            onHistory: () => _openGoalDetail((
+                              kind: GoalKind.habit,
+                              id: item.id,
+                            )),
                           ),
                         ),
                     for (final item in allGoals)
@@ -642,7 +674,10 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                             goal: item.goal,
                             day: today,
                             onRecord: () => _recordManual(item),
-                            onOpen: () => _openManualGoal(item),
+                            onOpen: () => _openGoalDetail((
+                              kind: GoalKind.manual,
+                              id: item.id,
+                            )),
                           ),
                         ),
                     for (final item in allLatest)
@@ -661,7 +696,10 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                             goal: item.goal,
                             day: today,
                             onRecord: () => _recordLatest(item),
-                            onHistory: () => _openLatestHistory(item),
+                            onHistory: () => _openGoalDetail((
+                              kind: GoalKind.latest,
+                              id: item.id,
+                            )),
                           ),
                         ),
                   ];
@@ -741,7 +779,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
         status: recorded ? '記録済み' : '未記録',
         primary: daily,
         action: recorded ? '回数を編集' : '回数を記録',
-        onOpen: () => _openCumulativeDetail(item.id),
+        onOpen: () => _openGoalDetail((kind: GoalKind.cumulative, id: item.id)),
         onRecord: () => _record(item),
         summary: _CumulativeSummary(progress: progress, revision: revision),
       ),
@@ -768,16 +806,12 @@ class _CumulativeDetail extends StatelessWidget {
     required this.referenceDay,
     required this.closedOn,
     required this.onRecord,
-    required this.onHistory,
-    required this.onRevise,
   });
 
   final SavedCumulativeGoal savedGoal;
   final DateTime referenceDay;
   final DateTime? closedOn;
   final VoidCallback onRecord;
-  final VoidCallback onHistory;
-  final VoidCallback onRevise;
 
   @override
   Widget build(BuildContext context) {
@@ -815,14 +849,12 @@ class _CumulativeDetail extends StatelessWidget {
                       : '回数を記録',
                 ),
               ),
-            TextButton(onPressed: onHistory, child: const Text('記録履歴')),
-            if (closedOn == null && goal.canReviseOn(referenceDay))
-              TextButton(onPressed: onRevise, child: const Text('目標条件を変更')),
           ],
         ),
         if (progress != null)
           ExpansionTile(
             key: PageStorageKey(savedGoal.id),
+            maintainState: true,
             title: const Text('残り回数のグラフ'),
             tilePadding: EdgeInsets.zero,
             children: [

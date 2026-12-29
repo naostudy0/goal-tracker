@@ -76,6 +76,7 @@ Future<bool?> showMeasurement(
   required SavedLatestValueGoal saved,
   required LatestValueRepository repository,
   required DateTime Function() today,
+  VoidCallback? onAdditional,
   SavedMeasurement? entry,
 }) => showRecordInputSheet(
   context,
@@ -84,6 +85,7 @@ Future<bool?> showMeasurement(
     repository: repository,
     today: today,
     entry: entry,
+    onAdditional: onAdditional,
   ),
 );
 
@@ -119,11 +121,19 @@ class LatestValueScreen extends StatefulWidget {
     required this.repository,
     required this.today,
     this.readOnly = false,
+    this.menu,
+    this.extras,
+    this.onChanged,
+    this.onAdditional,
   });
   final int goalId;
   final LatestValueRepository repository;
   final DateTime Function() today;
   final bool readOnly;
+  final Widget? menu;
+  final Widget? extras;
+  final VoidCallback? onChanged;
+  final VoidCallback? onAdditional;
 
   @override
   State<LatestValueScreen> createState() => _LatestValueScreenState();
@@ -143,6 +153,7 @@ class _LatestValueScreenState extends State<LatestValueScreen> {
     setState(() {
       _data = pending;
     });
+    widget.onChanged?.call();
   }
 
   Future<void> _record(
@@ -155,6 +166,7 @@ class _LatestValueScreenState extends State<LatestValueScreen> {
       repository: widget.repository,
       today: widget.today,
       entry: entry,
+      onAdditional: widget.onAdditional,
     );
     if (mounted && saved == true) _reload();
   }
@@ -200,7 +212,7 @@ class _LatestValueScreenState extends State<LatestValueScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_deleting,
     child: Scaffold(
-      appBar: AppBar(title: const Text('測定の履歴')),
+      appBar: AppBar(title: const Text('測定の履歴'), actions: [?widget.menu]),
       body: FutureBuilder(
         future: _data,
         builder: (context, snapshot) {
@@ -232,6 +244,7 @@ class _LatestValueScreenState extends State<LatestValueScreen> {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     _LatestStatus(goal: goal, today: today),
+                    ?widget.extras,
                     if (!widget.readOnly &&
                         !goal.lastRecordableDay(today).isBefore(goal.startsOn))
                       FilledButton(
@@ -304,7 +317,9 @@ class _MeasurementDialog extends StatefulWidget {
     required this.repository,
     required this.today,
     required this.entry,
+    this.onAdditional,
   });
+  final VoidCallback? onAdditional;
   final SavedLatestValueGoal saved;
   final LatestValueRepository repository;
   final DateTime Function() today;
@@ -331,6 +346,7 @@ class _MeasurementDialogState extends State<_MeasurementDialog> {
   Widget build(BuildContext context) => DatedEntryDialog(
     goalName: widget.saved.goal.name,
     inSheet: true,
+    onAdditional: widget.onAdditional,
     title: widget.entry == null ? '測定値を記録' : '測定値を訂正',
     today: widget.today,
     firstDate: widget.saved.goal.startsOn,

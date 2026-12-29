@@ -1,40 +1,35 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
 import 'contribution_editor.dart';
 
-class CumulativeHistoryScreen extends StatefulWidget {
-  const CumulativeHistoryScreen({
+class CumulativeCalendar extends StatefulWidget {
+  const CumulativeCalendar({
     super.key,
     required this.repository,
     required this.savedGoal,
     required this.today,
     required this.referenceDay,
     this.closedOn,
+    required this.onChanged,
+    this.onAdditional,
   });
 
   final CumulativeGoalRepository repository;
   final SavedCumulativeGoal savedGoal;
   final DateTime Function() today;
-  final ValueListenable<DateTime> referenceDay;
+  final DateTime referenceDay;
   final DateTime? closedOn;
+  final VoidCallback onChanged;
+  final VoidCallback? onAdditional;
 
   @override
-  State<CumulativeHistoryScreen> createState() =>
-      _CumulativeHistoryScreenState();
+  State<CumulativeCalendar> createState() => _CumulativeCalendarState();
 }
 
-class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
+class _CumulativeCalendarState extends State<CumulativeCalendar> {
   DateTime? _selectedMonth;
-  late var _history = widget.repository.loadDailyCounts(widget.savedGoal.id);
-
-  void _reload() {
-    setState(() {
-      _history = widget.repository.loadDailyCounts(widget.savedGoal.id);
-    });
-  }
-
   Future<void> _edit(
     DateTime day,
     int? count,
@@ -48,111 +43,69 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
       day: day,
       savedCount: count,
       calendarCounts: counts,
+      onAdditional: widget.onAdditional,
     );
-    if (mounted && changed == true) _reload();
+    if (mounted && changed == true) {
+      widget.onChanged();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final goal = widget.savedGoal.goal;
-    return Scaffold(
-      appBar: AppBar(title: const Text('記録履歴')),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: FutureBuilder(
-            future: _history,
-            builder: (context, snapshot) {
-              if (snapshot.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              if (snapshot.hasError) {
-                return Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Text('記録を読み込めませんでした。'),
-                      TextButton(onPressed: _reload, child: const Text('やり直す')),
-                    ],
-                  ),
-                );
-              }
-              return ValueListenableBuilder(
-                valueListenable: widget.referenceDay,
-                builder: (context, today, _) {
-                  final counts = snapshot.data!;
-                  final lastDay =
-                      widget.closedOn ?? lastRecordableDay(goal, today);
-                  final firstMonth = _monthStart(goal.startsOn);
-                  var lastMonth = _monthStart(lastDay);
-                  for (final day in counts.keys) {
-                    if (day.isAfter(lastMonth)) lastMonth = _monthStart(day);
-                  }
-                  if (lastMonth.isBefore(firstMonth)) lastMonth = firstMonth;
-                  var month = _selectedMonth ?? _monthStart(lastDay);
-                  if (month.isBefore(firstMonth)) month = firstMonth;
-                  if (month.isAfter(lastMonth)) month = lastMonth;
+    final today = widget.referenceDay;
+    final counts = dailyContributionCounts(goal.contributions);
+    final lastDay = widget.closedOn ?? lastRecordableDay(goal, today);
+    final firstMonth = _monthStart(goal.startsOn);
+    var lastMonth = _monthStart(lastDay);
+    for (final day in counts.keys) {
+      if (day.isAfter(lastMonth)) lastMonth = _monthStart(day);
+    }
+    if (lastMonth.isBefore(firstMonth)) lastMonth = firstMonth;
+    var month = _selectedMonth ?? _monthStart(lastDay);
+    if (month.isBefore(firstMonth)) month = firstMonth;
+    if (month.isAfter(lastMonth)) month = lastMonth;
 
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 8),
-                        child: Text(
-                          goal.name,
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: '前の月',
-                            onPressed: month.isAfter(firstMonth)
-                                ? () => setState(
-                                    () =>
-                                        _selectedMonth = _monthStart(month, -1),
-                                  )
-                                : null,
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Expanded(
-                            child: Text(
-                              MaterialLocalizations.of(context)
-                                  .formatMonthYear(month),
-                              textAlign: TextAlign.center,
-                              style: Theme.of(context).textTheme.titleLarge,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: '次の月',
-                            onPressed: month.isBefore(lastMonth)
-                                ? () => setState(
-                                    () =>
-                                        _selectedMonth = _monthStart(month, 1),
-                                  )
-                                : null,
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
-                      ),
-                      _MonthCalendar(
-                        month: month,
-                        today: today,
-                        start: goal.startsOn,
-                        end: lastDay,
-                        counts: counts,
-                        onEdit: widget.closedOn == null
-                            ? (day, count) => _edit(day, count, counts)
-                            : null,
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            IconButton(
+              tooltip: '前の月',
+              onPressed: month.isAfter(firstMonth)
+                  ? () =>
+                        setState(() => _selectedMonth = _monthStart(month, -1))
+                  : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+            Expanded(
+              child: Text(
+                MaterialLocalizations.of(context).formatMonthYear(month),
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: '次の月',
+              onPressed: month.isBefore(lastMonth)
+                  ? () => setState(() => _selectedMonth = _monthStart(month, 1))
+                  : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          ],
         ),
-      ),
+        _MonthCalendar(
+          month: month,
+          today: today,
+          start: goal.startsOn,
+          end: lastDay,
+          counts: counts,
+          onEdit: widget.closedOn == null
+              ? (day, count) => _edit(day, count, counts)
+              : null,
+        ),
+      ],
     );
   }
 }

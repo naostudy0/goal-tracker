@@ -14,6 +14,10 @@ void main() {
   testWidgets('corrects history, confirms deletion, and refreshes the home', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(480, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final start = DateTime.utc(2027, 1, 1);
     final today = DateTime.utc(2027, 1, 3);
     final repository = FakeCumulativeGoalRepository([
@@ -37,12 +41,11 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('スクワット'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('記録履歴'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('記録履歴'));
-    await tester.pumpAndSettle();
+    expect(find.text('記録カレンダー'), findsOneWidget);
     BoxDecoration cellFor(DateTime day) {
-      final loc = MaterialLocalizations.of(tester.element(find.text('記録履歴')));
+      final loc = MaterialLocalizations.of(
+        tester.element(find.text('記録カレンダー')),
+      );
       final date = loc.formatFullDate(day);
       final cell = find.byWidgetPredicate(
         (widget) =>
@@ -105,16 +108,25 @@ void main() {
     await tester.tap(find.text('4'));
     await tester.pumpAndSettle();
     expect(find.byType(TextFormField), findsNothing);
+
+    await tester.tap(find.text('回数を記録'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '7');
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+    expect(find.text('7 回'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    await tester.binding.handlePopRoute();
-    await tester.pumpAndSettle();
-    expect(find.text('残り 100 回'), findsOneWidget);
+    expect(find.text('残り 93 回'), findsOneWidget);
   });
 
   testWidgets(
     'shows leap day in the previous month and keeps the selected month',
     (tester) async {
+      tester.view.physicalSize = const Size(480, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final day = DateTime.utc(2028, 2, 29);
       final repository = FakeCumulativeGoalRepository([
         CumulativeGoal(
@@ -140,9 +152,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('架空の累積目標'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('記録履歴'));
-      await tester.tap(find.text('記録履歴'));
-      await tester.pumpAndSettle();
+      expect(find.text('記録カレンダー'), findsOneWidget);
       expect(find.text('25 回'), findsNothing);
       await tester.tap(find.byTooltip('前の月'));
       await tester.pumpAndSettle();
@@ -157,9 +167,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('30 回'), findsNothing);
       tester.view.physicalSize = const Size(320, 640);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpAndSettle();
       expect(find.byType(Table), findsNothing);
       expect(find.text('今日'), findsOneWidget);
@@ -401,6 +408,8 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('テスト用の目標'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('目標の操作'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('目標条件を変更'));
       await tester.pumpAndSettle();

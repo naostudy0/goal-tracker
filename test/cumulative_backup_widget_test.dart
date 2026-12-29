@@ -44,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('設定'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('バックアップ'));
+    await tester.tap(find.text('累積目標1件のバックアップ'));
     await tester.pumpAndSettle();
   }
 
@@ -129,7 +129,7 @@ void main() {
 
       files.openError = null;
       files.selected = codec.encode(source);
-      await tester.tap(find.text('バックアップ'));
+      await tester.tap(find.text('累積目標1件のバックアップ'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('バックアップを選ぶ'));
       await tester.pump();

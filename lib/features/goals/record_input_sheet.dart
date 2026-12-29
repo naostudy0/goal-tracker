@@ -20,6 +20,7 @@ class RecordInputSheet extends StatelessWidget {
     required this.save,
     required this.cancel,
     this.delete,
+    this.onAdditional,
   });
 
   final String title;
@@ -27,6 +28,7 @@ class RecordInputSheet extends StatelessWidget {
   final Widget save;
   final Widget cancel;
   final Widget? delete;
+  final VoidCallback? onAdditional;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -41,7 +43,27 @@ class RecordInputSheet extends StatelessWidget {
           children: [
             Text(title, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 12),
-            Flexible(child: SingleChildScrollView(child: content)),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    content,
+                    if (onAdditional case final open?)
+                      ExpansionTile(
+                        title: const Text('追加記録（任意）'),
+                        tilePadding: EdgeInsets.zero,
+                        children: [
+                          TextButton(
+                            onPressed: open,
+                            child: const Text('追加記録を開く'),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 8),
             save,
             OverflowBar(children: [?delete, cancel]),

@@ -31,6 +31,7 @@ Future<bool?> showManualActivity(
   required SavedManualGoal goal,
   required ManualGoalRepository repository,
   required DateTime Function() today,
+  VoidCallback? onAdditional,
   SavedManualActivity? entry,
 }) => showRecordInputSheet(
   context,
@@ -39,6 +40,7 @@ Future<bool?> showManualActivity(
     repository: repository,
     today: today,
     entry: entry,
+    onAdditional: onAdditional,
   ),
 );
 
@@ -88,12 +90,20 @@ class ManualGoalScreen extends StatefulWidget {
     required this.repository,
     required this.today,
     this.readOnly = false,
+    this.menu,
+    this.extras,
+    this.onChanged,
+    this.onAdditional,
   });
 
   final int goalId;
   final ManualGoalRepository repository;
   final DateTime Function() today;
   final bool readOnly;
+  final Widget? menu;
+  final Widget? extras;
+  final VoidCallback? onChanged;
+  final VoidCallback? onAdditional;
 
   @override
   State<ManualGoalScreen> createState() => _ManualGoalScreenState();
@@ -113,6 +123,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
     setState(() {
       _data = pending;
     });
+    widget.onChanged?.call();
   }
 
   Future<void> _edit(SavedManualGoal goal, [SavedManualActivity? entry]) async {
@@ -122,6 +133,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
       repository: widget.repository,
       today: widget.today,
       entry: entry,
+      onAdditional: widget.onAdditional,
     );
     if (mounted && saved == true) _refresh();
   }
@@ -189,7 +201,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('活動の履歴')),
+      appBar: AppBar(title: const Text('活動の履歴'), actions: [?widget.menu]),
       body: FutureBuilder(
         future: _data,
         builder: (context, snapshot) {
@@ -224,6 +236,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     _ManualStatus(goal: goal, day: today),
+                    ?widget.extras,
                     Wrap(
                       spacing: 8,
                       children: [
@@ -334,7 +347,9 @@ class _ManualActivityDialog extends StatefulWidget {
     required this.repository,
     required this.today,
     required this.entry,
+    this.onAdditional,
   });
+  final VoidCallback? onAdditional;
   final SavedManualGoal savedGoal;
   final ManualGoalRepository repository;
   final DateTime Function() today;
@@ -376,6 +391,7 @@ class _ManualActivityDialogState extends State<_ManualActivityDialog> {
   Widget build(BuildContext context) => DatedEntryDialog(
     goalName: widget.savedGoal.goal.name,
     inSheet: true,
+    onAdditional: widget.onAdditional,
     title: widget.entry == null ? '活動を記録' : '活動を訂正',
     today: widget.today,
     firstDate: widget.savedGoal.goal.startsOn,

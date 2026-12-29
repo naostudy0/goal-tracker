@@ -15,6 +15,7 @@ class DatedEntryDialog extends StatefulWidget {
     this.initialDate,
     this.goalName,
     this.inSheet = false,
+    this.onAdditional,
   });
 
   final String title;
@@ -26,6 +27,7 @@ class DatedEntryDialog extends StatefulWidget {
   final DateTime? initialDate;
   final String? goalName;
   final bool inSheet;
+  final VoidCallback? onAdditional;
 
   @override
   State<DatedEntryDialog> createState() => _DatedEntryDialogState();
@@ -115,6 +117,7 @@ class _DatedEntryDialogState extends State<DatedEntryDialog> {
       canPop: !_saving,
       child: widget.inSheet
           ? RecordInputSheet(
+              onAdditional: _saving ? null : widget.onAdditional,
               title: widget.title,
               content: content,
               save: save,

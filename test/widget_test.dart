@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
     await tester.pumpAndSettle();
-    Material cellFor(DateTime day) {
+    BoxDecoration cellFor(DateTime day) {
       final loc = MaterialLocalizations.of(tester.element(find.text('記録履歴')));
       final date = loc.formatFullDate(day);
       final cell = find.byWidgetPredicate(
@@ -49,22 +49,20 @@ void main() {
             widget is Semantics &&
             (widget.properties.label ?? '').startsWith('$date、'),
       );
-      return tester.widget<Material>(
-        find.descendant(of: cell, matching: find.byType(Material)),
-      );
+      return tester
+              .widget<Ink>(
+                find.descendant(of: cell, matching: find.byType(Ink)),
+              )
+              .decoration!
+          as BoxDecoration;
     }
 
     final available = cellFor(DateTime.utc(2027, 1, 2));
     final unavailable = cellFor(DateTime.utc(2027, 1, 4));
     expect(available.color, isNot(unavailable.color));
-    expect(
-      (available.shape! as RoundedRectangleBorder).side,
-      isNot(BorderSide.none),
-    );
-    expect(
-      (unavailable.shape! as RoundedRectangleBorder).side,
-      BorderSide.none,
-    );
+    expect(available.border, isNotNull);
+    expect(unavailable.border, isNull);
+    expect(find.text('今日'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -158,6 +156,13 @@ void main() {
       await tester.tap(find.byTooltip('次の月'));
       await tester.pumpAndSettle();
       expect(find.text('30 回'), findsNothing);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpAndSettle();
+      expect(find.byType(Table), findsNothing);
+      expect(find.text('今日'), findsOneWidget);
     },
   );
 

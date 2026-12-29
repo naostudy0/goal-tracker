@@ -185,34 +185,70 @@ class _MonthCalendar extends StatelessWidget {
     final days = _monthStart(month, 1).difference(month).inDays;
     final weeks = (leading + days + 6) ~/ DateTime.daysPerWeek;
 
-    return Table(
-      children: [
-        TableRow(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final listLayout =
+            constraints.maxWidth < 48 * DateTime.daysPerWeek ||
+            MediaQuery.textScalerOf(context).scale(14) > 20;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (var column = 0; column < DateTime.daysPerWeek; column++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Text(
-                  dates.narrowWeekdays[(firstWeekday + column) %
-                      DateTime.daysPerWeek],
-                  textAlign: TextAlign.center,
-                ),
+            if (listLayout)
+              for (var day = 1; day <= days; day++) _cell(day, listLayout: true)
+            else
+              Table(
+                children: [
+                  TableRow(
+                    children: [
+                      for (
+                        var column = 0;
+                        column < DateTime.daysPerWeek;
+                        column++
+                      )
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Text(
+                            dates.narrowWeekdays[(firstWeekday + column) %
+                                DateTime.daysPerWeek],
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
+                    ],
+                  ),
+                  for (var week = 0; week < weeks; week++)
+                    TableRow(
+                      children: [
+                        for (
+                          var column = 0;
+                          column < DateTime.daysPerWeek;
+                          column++
+                        )
+                          if (week * DateTime.daysPerWeek + column - leading + 1
+                              case final day when day >= 1 && day <= days)
+                            _cell(day, listLayout: false)
+                          else
+                            const SizedBox.shrink(),
+                      ],
+                    ),
+                ],
               ),
+            const SizedBox(height: 12),
+            const Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                _CalendarLegend(Icons.check, '記録済み'),
+                _CalendarLegend(Icons.add, '未記録'),
+                _CalendarLegend(Icons.remove, '入力不可'),
+              ],
+            ),
           ],
-        ),
-        for (var week = 0; week < weeks; week++)
-          TableRow(
-            children: [
-              for (var column = 0; column < DateTime.daysPerWeek; column++)
-                _cell(week * DateTime.daysPerWeek + column - leading + 1, days),
-            ],
-          ),
-      ],
+        );
+      },
     );
   }
 
-  Widget _cell(int dayOfMonth, int days) {
-    if (dayOfMonth < 1 || dayOfMonth > days) return const SizedBox.shrink();
+  Widget _cell(int dayOfMonth, {required bool listLayout}) {
     final day = DateTime.utc(month.year, month.month, dayOfMonth);
     final count = counts[day];
     final inPeriod = !day.isBefore(start) && !day.isAfter(end);
@@ -220,9 +256,22 @@ class _MonthCalendar extends StatelessWidget {
       day: day,
       count: count,
       today: day == today,
+      listLayout: listLayout,
       onTap: inPeriod && onEdit != null ? () => onEdit!(day, count) : null,
     );
   }
+}
+
+class _CalendarLegend extends StatelessWidget {
+  const _CalendarLegend(this.icon, this.label);
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [Icon(icon, size: 16), const SizedBox(width: 4), Text(label)],
+  );
 }
 
 class _CalendarDay extends StatelessWidget {
@@ -230,12 +279,14 @@ class _CalendarDay extends StatelessWidget {
     required this.day,
     required this.count,
     required this.today,
+    required this.listLayout,
     required this.onTap,
   });
 
   final DateTime day;
   final int? count;
   final bool today;
+  final bool listLayout;
   final VoidCallback? onTap;
 
   @override
@@ -247,63 +298,115 @@ class _CalendarDay extends StatelessWidget {
     final date = dates.formatFullDate(day);
     final editable = onTap != null;
     final background = switch ((editable, value)) {
-      (true, null) => colors.surfaceContainerHigh,
+      (true, null) => colors.surface,
       (true, _) => colors.secondaryContainer,
-      (false, null) => colors.surface,
       (false, _) => colors.surfaceContainerHigh,
     };
-    final description = value == null ? '未記録' : '$value 回';
+    final description = [
+      date,
+      if (today) '今日',
+      if (value != null) '記録済み、$value 回' else '未記録',
+      if (!editable) '入力不可' else if (value == null) '追加' else '編集',
+    ].join('、');
+    final dateStyle = theme.textTheme.labelMedium?.copyWith(
+      color: editable || value != null
+          ? colors.onSurface
+          : colors.onSurfaceVariant,
+      fontWeight: today ? FontWeight.bold : null,
+    );
+    final icon = Icon(
+      !editable
+          ? Icons.remove
+          : value == null
+          ? Icons.add
+          : Icons.check,
+      color: editable ? colors.primary : colors.onSurfaceVariant,
+      size: 14,
+    );
+    final number = value == null
+        ? null
+        : Text('$value 回', style: theme.textTheme.labelSmall);
+    final todayLabel = Text(
+      '今日',
+      style: theme.textTheme.labelSmall?.copyWith(color: colors.primary),
+    );
     return Semantics(
-      label: editable ? '$date、$description' : '$date、$description、入力不可',
+      label: description,
       button: editable,
       onTap: onTap,
       excludeSemantics: true,
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Material(
-          color: background,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: editable
-                ? BorderSide(
-                    color: today ? colors.primary : colors.outlineVariant,
-                  )
-                : BorderSide.none,
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            excludeFromSemantics: true,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 52),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      dates.formatDecimal(day.day),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: editable || value != null
-                            ? colors.onSurface
-                            : colors.outline,
-                        fontWeight: today ? FontWeight.bold : null,
-                      ),
-                    ),
-                    if (value != null)
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '$value 回',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: editable
-                                ? colors.onSecondaryContainer
-                                : colors.onSurface,
-                          ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: onTap,
+          excludeFromSemantics: true,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.all(2),
+            child: Ink(
+              decoration: BoxDecoration(
+                color: background,
+                borderRadius: BorderRadius.circular(8),
+                border: today
+                    ? Border.all(color: colors.primary, width: 2)
+                    : editable
+                    ? Border.all(color: colors.outlineVariant)
+                    : null,
+              ),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: listLayout ? 48 : 62),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: listLayout ? 12 : 2,
+                    vertical: 4,
+                  ),
+                  child: listLayout
+                      ? Row(
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 8,
+                                children: [
+                                  Text(
+                                    dates.formatMediumDate(day),
+                                    style: dateStyle,
+                                  ),
+                                  if (today) todayLabel,
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            icon,
+                            if (number != null) ...[
+                              const SizedBox(width: 4),
+                              Flexible(child: number),
+                            ],
+                          ],
+                        )
+                      : Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              dates.formatDecimal(day.day),
+                              style: dateStyle,
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                icon,
+                                if (number != null)
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: number,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            if (today) todayLabel,
+                          ],
                         ),
-                      ),
-                  ],
                 ),
               ),
             ),

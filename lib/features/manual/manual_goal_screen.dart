@@ -5,6 +5,7 @@ import '../../domain/manual_goal.dart';
 import '../../domain/manual_goal_repository.dart';
 import '../goals/dated_entry_dialog.dart';
 import '../goals/goal_setup_dialog.dart';
+import '../goals/home_goal_card.dart';
 
 Future<bool?> showManualGoalSetup(
   BuildContext context,
@@ -58,31 +59,23 @@ class ManualGoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = goal.progressOn(day);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(goal.name, style: Theme.of(context).textTheme.headlineSmall),
-            _ManualStatus(goal: goal, day: day),
-            if (progress.latestActivity case final activity?)
-              Text(
-                '直近 ${MaterialLocalizations.of(context).formatCompactDate(activity.day)}\n'
-                '${_activityText(activity)}',
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-            Wrap(
-              spacing: 8,
-              children: [
-                if (!day.isBefore(goal.startsOn))
-                  FilledButton(onPressed: onRecord, child: const Text('活動を記録')),
-                TextButton(onPressed: onOpen, child: const Text('活動の履歴')),
-              ],
+    return HomeGoalCard(
+      name: goal.name,
+      action: '活動を記録',
+      onRecord: onRecord,
+      onOpen: onOpen,
+      summary: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _ManualStatus(goal: goal, day: day),
+          if (progress.latestActivity case final activity?)
+            Text(
+              '直近 ${MaterialLocalizations.of(context).formatCompactDate(activity.day)}\n'
+              '${_activityText(activity)}',
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
             ),
-          ],
-        ),
+        ],
       ),
     );
   }

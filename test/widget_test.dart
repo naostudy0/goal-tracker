@@ -35,6 +35,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('スクワット'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('記録履歴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
@@ -107,6 +109,8 @@ void main() {
     expect(find.byType(TextFormField), findsNothing);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.text('残り 100 回'), findsOneWidget);
   });
 
@@ -135,6 +139,8 @@ void main() {
           today: () => DateTime.utc(2028, 3, 1),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('架空の累積目標'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('記録履歴'));
       await tester.tap(find.text('記録履歴'));
@@ -179,7 +185,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('残り 100 回'), findsOneWidget);
-    await tester.tap(find.text('今日の回数を記録'));
+    await tester.tap(find.text('回数を記録'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '-25');
     await tester.tap(find.text('保存'));
@@ -192,13 +198,16 @@ void main() {
 
     expect(find.text('25 / 100 回'), findsOneWidget);
     expect(find.text('残り 75 回'), findsOneWidget);
-    await tester.tap(find.text('今日の回数を編集'));
+    await tester.tap(find.text('回数を編集'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, '25'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '30');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(find.text('残り 70 回'), findsOneWidget);
+    expect(find.text('残り回数のグラフ'), findsNothing);
+    await tester.tap(find.text('スクワット'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('残り回数のグラフ'));
@@ -261,7 +270,7 @@ void main() {
       matching: find.byType(Card),
     );
     await tester.tap(
-      find.descendant(of: otherCard, matching: find.text('今日の回数を記録')),
+      find.descendant(of: otherCard, matching: find.text('回数を記録')),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '10');
@@ -270,9 +279,9 @@ void main() {
 
     expect(find.text('残り 100 回'), findsOneWidget);
     expect(find.text('残り 30 回'), findsOneWidget);
-    await tester.tap(
-      find.descendant(of: otherCard, matching: find.text('残り回数のグラフ')),
-    );
+    await tester.tap(find.text('腕立て伏せ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     expect(find.text('実績（実線） 残り 30 回'), findsOneWidget);
     expect(find.text('実績（実線） 残り 100 回'), findsNothing);
@@ -300,6 +309,8 @@ void main() {
         today: () => DateTime(2027, 1, 3),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('テスト用の目標'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
@@ -332,17 +343,17 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('今日の回数を記録'), findsOneWidget);
+    expect(find.text('回数を記録'), findsOneWidget);
     expect(find.text('目安は1日 100 回'), findsOneWidget);
 
     now = DateTime(2027, 1, 2);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
-    expect(find.text('期限を過ぎました。'), findsOneWidget);
-    expect(find.text('今日の回数を記録'), findsNothing);
+    expect(find.text('現在取り組んでいる目標はありません。'), findsOneWidget);
+    expect(find.text('回数を記録'), findsNothing);
     expect(find.text('目安は1日 100 回'), findsNothing);
-    expect(find.text('残り 100 回'), findsOneWidget);
+    expect(find.text('残り 100 回'), findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -373,6 +384,8 @@ void main() {
           today: () => DateTime(2027, 1, 4),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('テスト用の目標'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('目標条件を変更'));
       await tester.pumpAndSettle();

@@ -23,6 +23,7 @@ import 'contribution_editor.dart';
 import 'cumulative_history_screen.dart';
 import 'cumulative_remaining_chart.dart';
 import 'goal_setup_dialog.dart';
+import 'home_goal_card.dart';
 
 class CumulativeGoalScreen extends StatefulWidget {
   const CumulativeGoalScreen({
@@ -53,7 +54,7 @@ class CumulativeGoalScreen extends StatefulWidget {
 }
 
 class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
-  late var _goals = _loadGoals();
+  late final _goals = ValueNotifier(_loadGoals());
   late final AppLifecycleListener _lifecycle;
   late Timer _midnightTimer;
   late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
@@ -89,6 +90,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   void dispose() {
     _midnightTimer.cancel();
     _referenceDay.dispose();
+    _goals.dispose();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -109,7 +111,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     final pending = _loadGoals();
     _midnightTimer.cancel();
     setState(() {
-      _goals = pending;
+      _goals.value = pending;
       _updateDayAndScheduleRefresh();
     });
   }
@@ -179,6 +181,73 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       savedCount: dailyContributionCounts(goal.goal.contributions)[day],
     );
     if (mounted && saved == true) _reload();
+  }
+
+  Future<void> _openCumulativeDetail(int goalId) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ValueListenableBuilder(
+          valueListenable: _goals,
+          builder: (context, goals, _) => FutureBuilder(
+            future: goals,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Scaffold(
+                  appBar: AppBar(title: const Text('目標の詳細')),
+                  body: _message('目標を読み込めませんでした。', 'やり直す', _reload),
+                );
+              }
+              if (!snapshot.hasData) {
+                return Scaffold(
+                  appBar: AppBar(title: const Text('目標の詳細')),
+                  body: const Center(child: CircularProgressIndicator()),
+                );
+              }
+              final (items, _, _, _, entries) = snapshot.data!;
+              final item = items.where((item) => item.id == goalId).firstOrNull;
+              final entry = entries
+                  .where(
+                    (entry) =>
+                        entry.key == (kind: GoalKind.cumulative, id: goalId),
+                  )
+                  .firstOrNull;
+              if (item == null) {
+                return Scaffold(
+                  appBar: AppBar(title: const Text('目標の詳細')),
+                  body: const Center(child: Text('目標が見つかりません。')),
+                );
+              }
+              return ValueListenableBuilder(
+                valueListenable: _referenceDay,
+                builder: (context, today, _) => Scaffold(
+                  appBar: AppBar(title: Text(item.goal.name)),
+                  body: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: ListView(
+                        padding: const EdgeInsets.all(16),
+                        children: [
+                          _CumulativeDetail(
+                            savedGoal: item,
+                            referenceDay: today,
+                            closedOn: entry?.closedOn,
+                            onRecord: () => _record(item),
+                            onHistory: () =>
+                                _openHistory(item, closedOn: entry?.closedOn),
+                            onRevise: () => _openRevision(item),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _openHistory(
@@ -411,7 +480,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                 ],
               )
             : FutureBuilder(
-                future: _goals,
+                future: _goals.value,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState != ConnectionState.done) {
                     return const CircularProgressIndicator();
@@ -429,6 +498,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       year: _year,
                       changeYear: (year) => setState(() => _year = year),
                       onChanged: _reload,
+                      openCumulativeDetail: _openCumulativeDetail,
                       openJournal: widget.journalRepository == null
                           ? null
                           : (entry) async {
@@ -506,137 +576,177 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       },
                     );
                   }
-                  final hidden = {
+                  final today = _referenceDay.value;
+                  final closed = {
                     for (final entry in catalog)
-                      if (!entry.activeOn(_referenceDay.value)) entry.key,
+                      if (entry.closedOn != null) entry.key,
                   };
-                  final goals = allGoals
-                      .where(
-                        (goal) => !hidden.contains((
-                          kind: GoalKind.cumulative,
-                          id: goal.id,
-                        )),
-                      )
-                      .toList();
-                  final habits = allHabits
-                      .where(
-                        (habit) => !hidden.contains((
-                          kind: GoalKind.habit,
-                          id: habit.id,
-                        )),
-                      )
-                      .toList();
-                  final manualGoals = allManual
-                      .where(
-                        (goal) => !hidden.contains((
-                          kind: GoalKind.manual,
-                          id: goal.id,
-                        )),
-                      )
-                      .toList();
-                  final latestGoals = allLatest
-                      .where(
-                        (goal) => !hidden.contains((
-                          kind: GoalKind.latest,
-                          id: goal.id,
-                        )),
-                      )
-                      .toList();
-                  if (goals.isEmpty &&
-                      habits.isEmpty &&
-                      manualGoals.isEmpty &&
-                      latestGoals.isEmpty) {
-                    return _message(
-                      catalog.isEmpty
-                          ? '目標を作って、日々の取り組みを記録しましょう。'
-                          : '現在取り組んでいる目標はありません。',
-                      catalog.isEmpty ? '最初の目標を作る' : '目標を追加',
-                      _chooseGoalKind,
-                    );
-                  }
-                  return ListView.separated(
-                    padding: const EdgeInsets.all(20),
-                    itemCount:
-                        goals.length +
-                        habits.length +
-                        manualGoals.length +
-                        latestGoals.length +
-                        1,
-                    separatorBuilder: (context, index) =>
-                        const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      if (index == 0) {
-                        return Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: FilledButton.icon(
-                            onPressed: _chooseGoalKind,
-                            icon: const Icon(Icons.add),
-                            label: const Text('目標を追加'),
-                          ),
-                        );
-                      }
 
-                      if (index >
-                          goals.length + habits.length + manualGoals.length) {
-                        final latest =
-                            latestGoals[index -
-                                goals.length -
-                                habits.length -
-                                manualGoals.length -
-                                1];
-                        return LatestValueCard(
-                          goal: latest.goal,
-                          day: _referenceDay.value,
-                          onRecord: () => _recordLatest(latest),
-                          onHistory: () => _openLatestHistory(latest),
-                        );
-                      }
-                      if (index > goals.length + habits.length) {
-                        final goal =
-                            manualGoals[index -
-                                goals.length -
-                                habits.length -
-                                1];
-                        return ManualGoalCard(
-                          goal: goal.goal,
-                          day: _referenceDay.value,
-                          onRecord: () => _recordManual(goal),
-                          onOpen: () => _openManualGoal(goal),
-                        );
-                      }
-                      if (index > goals.length) {
-                        final habit = habits[index - goals.length - 1];
-                        final saving = _savingHabits.contains(habit.id);
-                        return DailyHabitCard(
-                          habit: habit.habit,
-                          referenceDay: _referenceDay.value,
-                          onRecord: saving
-                              ? null
-                              : () => _saveHabit(
-                                  habit,
-                                  calendarDay(widget.today()),
-                                  performed: true,
+                  bool active(
+                    GoalKind kind,
+                    int id,
+                    DateTime start,
+                    DateTime? end,
+                  ) =>
+                      !closed.contains((kind: kind, id: id)) &&
+                      !today.isBefore(start) &&
+                      (end == null || !today.isAfter(end));
+
+                  final cards = <({bool daily, bool recorded, Widget card})>[
+                    for (final item in allHabits)
+                      if (active(
+                        GoalKind.habit,
+                        item.id,
+                        item.habit.startsOn,
+                        item.habit.endsOn,
+                      ))
+                        (
+                          daily: true,
+                          recorded: item.habit.checks.containsKey(today),
+                          card: DailyHabitCard(
+                            key: ValueKey((GoalKind.habit, item.id)),
+                            habit: item.habit,
+                            referenceDay: today,
+                            onRecord: _savingHabits.contains(item.id)
+                                ? null
+                                : () => _saveHabit(
+                                    item,
+                                    calendarDay(widget.today()),
+                                    performed: true,
+                                  ),
+                            onHistory: () => _openHabitHistory(item),
+                          ),
+                        ),
+                    for (final item in allGoals)
+                      if (active(
+                        GoalKind.cumulative,
+                        item.id,
+                        item.goal.startsOn,
+                        item.goal.endsOn,
+                      ))
+                        _homeCumulative(item, today),
+                    for (final item in allManual)
+                      if (active(
+                        GoalKind.manual,
+                        item.id,
+                        item.goal.startsOn,
+                        item.goal.endsOn,
+                      ))
+                        (
+                          daily: false,
+                          recorded:
+                              item.goal.progressOn(today).latestActivity?.day ==
+                              today,
+                          card: ManualGoalCard(
+                            key: ValueKey((GoalKind.manual, item.id)),
+                            goal: item.goal,
+                            day: today,
+                            onRecord: () => _recordManual(item),
+                            onOpen: () => _openManualGoal(item),
+                          ),
+                        ),
+                    for (final item in allLatest)
+                      if (active(
+                        GoalKind.latest,
+                        item.id,
+                        item.goal.startsOn,
+                        item.goal.endsOn,
+                      ))
+                        (
+                          daily: false,
+                          recorded:
+                              item.goal.progressOn(today).latest?.day == today,
+                          card: LatestValueCard(
+                            key: ValueKey((GoalKind.latest, item.id)),
+                            goal: item.goal,
+                            day: today,
+                            onRecord: () => _recordLatest(item),
+                            onHistory: () => _openLatestHistory(item),
+                          ),
+                        ),
+                  ];
+                  return ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      Text(
+                        MaterialLocalizations.of(context)
+                            .formatMediumDate(today),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (cards.isEmpty) ...[
+                        const SizedBox(height: 16),
+                        if (allGoals.isEmpty &&
+                            allHabits.isEmpty &&
+                            allManual.isEmpty &&
+                            allLatest.isEmpty &&
+                            catalog.isEmpty) ...[
+                          const Text('目標を作って、日々の取り組みを記録しましょう。'),
+                          const SizedBox(height: 12),
+                          Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: FilledButton(
+                              onPressed: _chooseGoalKind,
+                              child: const Text('最初の目標を作る'),
+                            ),
+                          ),
+                        ] else
+                          const Text('現在取り組んでいる目標はありません。'),
+                      ],
+                      for (final (daily, title) in [
+                        (true, '今日やること'),
+                        (false, '任意の記録'),
+                      ])
+                        if (cards.any((item) => item.daily == daily)) ...[
+                          Padding(
+                            padding: const EdgeInsets.only(top: 16, bottom: 8),
+                            child: Text(
+                              title,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                          for (final recorded in [false, true])
+                            for (final item in cards)
+                              if (item.daily == daily &&
+                                  item.recorded == recorded)
+                                Padding(
+                                  key: item.card.key,
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: item.card,
                                 ),
-                          onHistory: saving
-                              ? null
-                              : () => _openHabitHistory(habit),
-                        );
-                      }
-                      final savedGoal = goals[index - 1];
-                      return _GoalCard(
-                        savedGoal: savedGoal,
-                        referenceDay: _referenceDay.value,
-                        onRecord: () => _record(savedGoal),
-                        onHistory: () => _openHistory(savedGoal),
-                        onRevise: () => _openRevision(savedGoal),
-                      );
-                    },
+                        ],
+                    ],
                   );
                 },
               ),
       ),
     ),
   );
+
+  ({bool daily, bool recorded, Widget card}) _homeCumulative(
+    SavedCumulativeGoal item,
+    DateTime today,
+  ) {
+    final goal = item.goal;
+    final progress = goal.progressOn(today)!;
+    final revision = goal.revisionOn(today)!;
+    final recorded = goal.contributions.any((entry) => entry.day == today);
+    final daily = (progress.dailyPace ?? 0) > 0;
+    return (
+      daily: daily,
+      recorded: recorded,
+      card: HomeGoalCard(
+        key: ValueKey((GoalKind.cumulative, item.id)),
+        name: goal.name,
+        kind: '累積目標',
+        status: recorded ? '記録済み' : '未記録',
+        primary: daily,
+        action: recorded ? '回数を編集' : '回数を記録',
+        onOpen: () => _openCumulativeDetail(item.id),
+        onRecord: () => _record(item),
+        summary: _CumulativeSummary(progress: progress, revision: revision),
+      ),
+    );
+  }
 
   Widget _message(String text, String action, VoidCallback onPressed) =>
       ListView(
@@ -652,10 +762,11 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       );
 }
 
-class _GoalCard extends StatelessWidget {
-  const _GoalCard({
+class _CumulativeDetail extends StatelessWidget {
+  const _CumulativeDetail({
     required this.savedGoal,
     required this.referenceDay,
+    required this.closedOn,
     required this.onRecord,
     required this.onHistory,
     required this.onRevise,
@@ -663,6 +774,7 @@ class _GoalCard extends StatelessWidget {
 
   final SavedCumulativeGoal savedGoal;
   final DateTime referenceDay;
+  final DateTime? closedOn;
   final VoidCallback onRecord;
   final VoidCallback onHistory;
   final VoidCallback onRevise;
@@ -670,73 +782,111 @@ class _GoalCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final goal = savedGoal.goal;
-    final progress = goal.progressOn(referenceDay);
-    final active = goal.revisionOn(referenceDay) ?? goal.revisions.first;
-    final deadline = active.endsOn;
-    final recordingDeadline = goal.endsOn;
-    final expired =
-        recordingDeadline != null && referenceDay.isAfter(recordingDeadline);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final cutoff = closedOn ?? goal.endsOn;
+    final day = cutoff != null && cutoff.isBefore(referenceDay)
+        ? cutoff
+        : referenceDay;
+    final progress = goal.progressOn(day);
+    final revision = goal.revisionOn(day);
+    final canRecord =
+        closedOn == null && day == referenceDay && progress != null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (closedOn != null) const Text('終了済み'),
+        if (progress != null && revision != null)
+          _CumulativeSummary(
+            progress: progress,
+            revision: revision,
+            showPace: canRecord,
+          )
+        else
+          const Text('目標の開始前です。'),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
           children: [
-            Text(goal.name, style: Theme.of(context).textTheme.headlineSmall),
-            if (deadline != null)
+            if (canRecord)
+              FilledButton(
+                onPressed: onRecord,
+                child: Text(
+                  goal.contributions.any((entry) => entry.day == referenceDay)
+                      ? '回数を編集'
+                      : '回数を記録',
+                ),
+              ),
+            TextButton(onPressed: onHistory, child: const Text('記録履歴')),
+            if (closedOn == null && goal.canReviseOn(referenceDay))
+              TextButton(onPressed: onRevise, child: const Text('目標条件を変更')),
+          ],
+        ),
+        if (progress != null)
+          ExpansionTile(
+            key: PageStorageKey(savedGoal.id),
+            title: const Text('残り回数のグラフ'),
+            tilePadding: EdgeInsets.zero,
+            children: [
+              CumulativeRemainingChart(
+                key: const PageStorageKey('ideal-line-visibility'),
+                goal: goal,
+                referenceDay: day,
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _CumulativeSummary extends StatelessWidget {
+  const _CumulativeSummary({
+    required this.progress,
+    required this.revision,
+    this.showPace = true,
+  });
+
+  final CumulativeProgress progress;
+  final CumulativeRevision revision;
+  final bool showPace;
+
+  @override
+  Widget build(BuildContext context) {
+    final percent = '${(progress.ratio * 100).toStringAsFixed(1)}%';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              '${progress.total} / ${revision.target} 回',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            Text('達成率 $percent'),
+          ],
+        ),
+        const SizedBox(height: 4),
+        LinearProgressIndicator(
+          value: progress.ratio.clamp(0, 1).toDouble(),
+          semanticsLabel: '達成率',
+          semanticsValue: percent,
+        ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 12,
+          children: [
+            Text('残り ${progress.remaining} 回'),
+            if (revision.endsOn case final deadline?)
               Text(
                 '期限 ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
               ),
-            const SizedBox(height: 16),
-            if (progress == null)
-              const Text('目標の開始前です。')
-            else ...[
-              Text('${progress.total} / ${active.target} 回'),
-              const SizedBox(height: 8),
-              LinearProgressIndicator(
-                value: progress.ratio.clamp(0, 1).toDouble(),
-                semanticsLabel: '達成率',
-                semanticsValue: '${(progress.ratio * 100).toStringAsFixed(1)}%',
-              ),
-              const SizedBox(height: 8),
-              Text('達成率 ${(progress.ratio * 100).toStringAsFixed(1)}%'),
-              Text('残り ${progress.remaining} 回'),
-              if (progress.remaining == 0) const Text('達成しました'),
-              if (progress.dailyPace case final pace? when pace > 0)
-                Text('目安は1日 $pace 回'),
-              if (expired)
-                const Text('期限を過ぎました。')
-              else ...[
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: onRecord,
-                  child: Text(
-                    goal.contributions.any((entry) => entry.day == referenceDay)
-                        ? '今日の回数を編集'
-                        : '今日の回数を記録',
-                  ),
-                ),
-              ],
-              if (goal.canReviseOn(referenceDay))
-                TextButton(onPressed: onRevise, child: const Text('目標条件を変更')),
-              const SizedBox(height: 16),
-              ExpansionTile(
-                key: PageStorageKey(savedGoal.id),
-                title: const Text('残り回数のグラフ'),
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
-                children: [
-                  CumulativeRemainingChart(
-                    goal: goal,
-                    referenceDay: referenceDay,
-                  ),
-                ],
-              ),
-            ],
-            TextButton(onPressed: onHistory, child: const Text('記録履歴')),
+            if (showPace && (progress.dailyPace ?? 0) > 0)
+              Text('目安は1日 ${progress.dailyPace} 回'),
+            if (progress.remaining == 0) const Text('達成しました'),
           ],
         ),
-      ),
+      ],
     );
   }
 }

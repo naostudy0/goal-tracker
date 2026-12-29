@@ -34,7 +34,7 @@ void main() {
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(find.text('今日 未記録'), findsOneWidget);
-    await tester.tap(find.text('実施'));
+    await tester.tap(find.text('実施した'));
     await tester.pumpAndSettle();
     expect(find.text('今日 実施'), findsOneWidget);
     expect(find.text('実施率 100.0%（1/1日）'), findsOneWidget);
@@ -62,7 +62,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('実施率 50.0%（1/2日）'), findsOneWidget);
-    await tester.tap(find.text('習慣の履歴'));
+    await tester.tap(find.text('ストレッチ'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('記録を訂正').at(1));
     await tester.pumpAndSettle();
@@ -76,6 +76,6 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('実施率 100.0%（2/2日）'), findsOneWidget);
-    expect(find.text('連続 2日・最長 2日'), findsOneWidget);
+    expect(find.text('連続 2日'), findsOneWidget);
   });
 }

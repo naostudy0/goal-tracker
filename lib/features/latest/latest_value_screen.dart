@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/latest_value_goal.dart';
 import '../../domain/latest_value_repository.dart';
 import '../goals/dated_entry_dialog.dart';
+import '../goals/record_input_sheet.dart';
 import '../goals/goal_setup_dialog.dart';
 import '../goals/home_goal_card.dart';
 
@@ -76,10 +77,9 @@ Future<bool?> showMeasurement(
   required LatestValueRepository repository,
   required DateTime Function() today,
   SavedMeasurement? entry,
-}) => showDialog<bool>(
-  context: context,
-  barrierDismissible: false,
-  builder: (_) => _MeasurementDialog(
+}) => showRecordInputSheet(
+  context,
+  (_) => _MeasurementDialog(
     saved: saved,
     repository: repository,
     today: today,
@@ -329,6 +329,8 @@ class _MeasurementDialogState extends State<_MeasurementDialog> {
 
   @override
   Widget build(BuildContext context) => DatedEntryDialog(
+    goalName: widget.saved.goal.name,
+    inSheet: true,
     title: widget.entry == null ? '測定値を記録' : '測定値を訂正',
     today: widget.today,
     firstDate: widget.saved.goal.startsOn,

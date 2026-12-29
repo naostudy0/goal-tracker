@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar_day.dart';
+import 'record_input_sheet.dart';
 
 class DatedEntryDialog extends StatefulWidget {
   const DatedEntryDialog({
@@ -12,6 +13,8 @@ class DatedEntryDialog extends StatefulWidget {
     required this.fields,
     required this.save,
     this.initialDate,
+    this.goalName,
+    this.inSheet = false,
   });
 
   final String title;
@@ -21,6 +24,8 @@ class DatedEntryDialog extends StatefulWidget {
   final List<Widget> Function(bool saving) fields;
   final Future<void> Function(DateTime day) save;
   final DateTime? initialDate;
+  final String? goalName;
+  final bool inSheet;
 
   @override
   State<DatedEntryDialog> createState() => _DatedEntryDialogState();
@@ -75,42 +80,52 @@ class _DatedEntryDialogState extends State<DatedEntryDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_saving,
-    child: AlertDialog(
-      scrollable: true,
-      title: Text(widget.title),
-      content: Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextButton(
-              onPressed: _saving ? null : _pick,
-              child: Text(
-                '日付 ${MaterialLocalizations.of(context).formatMediumDate(_day)}',
-              ),
+  Widget build(BuildContext context) {
+    final content = Form(
+      key: _form,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.goalName case final name?) Text(name),
+          TextButton(
+            onPressed: _saving ? null : _pick,
+            child: Text(
+              '日付 ${MaterialLocalizations.of(context).formatMediumDate(_day)}',
             ),
-            ...widget.fields(_saving),
-            if (_error case final error?)
-              Text(
-                error,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-          ],
-        ),
+          ),
+          ...widget.fields(_saving),
+          if (_error case final error?)
+            Text(
+              error,
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _saving ? null : () => Navigator.pop(context),
-          child: const Text('キャンセル'),
-        ),
-        FilledButton(
-          onPressed: _saving ? null : _save,
-          child: Text(_saving ? '保存中…' : '保存'),
-        ),
-      ],
-    ),
-  );
+    );
+    final cancel = TextButton(
+      onPressed: _saving ? null : () => Navigator.pop(context),
+      child: const Text('キャンセル'),
+    );
+    final save = FilledButton(
+      onPressed: _saving ? null : _save,
+      child: Text(_saving ? '保存中…' : '保存'),
+    );
+    return PopScope(
+      canPop: !_saving,
+      child: widget.inSheet
+          ? RecordInputSheet(
+              title: widget.title,
+              content: content,
+              save: save,
+              cancel: cancel,
+            )
+          : AlertDialog(
+              scrollable: true,
+              title: Text(widget.title),
+              content: content,
+              actions: [cancel, save],
+            ),
+    );
+  }
 }

@@ -187,6 +187,16 @@ void main() {
     expect(find.text('残り 100 回'), findsOneWidget);
     await tester.tap(find.text('回数を記録'));
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(
+      find.widgetWithText(FilledButton, '保存').hitTestable(),
+      findsOneWidget,
+    );
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '-25');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();

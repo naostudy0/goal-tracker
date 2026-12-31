@@ -104,6 +104,12 @@ void main() {
     await tester.tap(find.text('終了した習慣'));
     await tester.pumpAndSettle();
     expect(find.textContaining('50.0%（1/2日）'), findsOneWidget);
-    expect(find.byTooltip('記録を訂正'), findsNothing);
+    final recordedDay = find.byWidgetPredicate(
+      (widget) =>
+          widget is Semantics &&
+          (widget.properties.label ?? '').endsWith('実施、入力不可'),
+    );
+    expect(recordedDay, findsOneWidget);
+    expect(tester.widget<Semantics>(recordedDay).properties.onTap, isNull);
   });
 }

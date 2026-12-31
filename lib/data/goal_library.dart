@@ -9,49 +9,49 @@ class DriftGoalLibrary implements GoalLibrary {
   final GoalDatabase _database;
 
   @override
-  Future<List<GoalListEntry>> loadAll() => _database.transaction(() async {
-    final profiles = {
-      for (final row in await _database.select(_database.goalProfiles).get())
-        (kind: row.kind, id: row.goalId): row,
-    };
-    final items = <GoalListEntry>[];
-    for (final kind in GoalKind.values) {
-      final goalTable = _database.goalTableName(kind);
-      final (child, owner) = _records(kind);
-      final rows = await _database
-          .customSelect(
-            'SELECT g.id, g.name, g.starts_on, g.ends_on, '
-            '(SELECT count(*) FROM $child r WHERE r.$owner = g.id) + '
-            '(SELECT count(*) FROM journal_entries j WHERE j.kind = ? AND j.goal_id = g.id) '
-            'AS record_count FROM $goalTable g',
-            variables: [Variable(kind.name)],
-          )
-          .get();
-      for (final row in rows) {
-        final id = row.read<int>('id');
-        final details = profiles[(kind: kind.name, id: id)];
-        items.add(
-          GoalListEntry(
-            key: (kind: kind, id: id),
-            name: row.read<String>('name'),
-            startsOn: _date(row.read<String>('starts_on'))!,
-            endsOn: _date(row.readNullable<String>('ends_on')),
-            closedOn: _date(details?.closedOn),
-            description: details?.description,
-            reason: details?.reason,
-            recordCount: row.read<int>('record_count'),
-          ),
-        );
-      }
-    }
-    items.sort((a, b) {
-      final byDate = b.startsOn.compareTo(a.startsOn);
-      if (byDate != 0) return byDate;
-      final byKind = a.key.kind.index.compareTo(b.key.kind.index);
-      return byKind != 0 ? byKind : a.key.id.compareTo(b.key.id);
-    });
-    return items;
-  });
+  Future<List<GoalListEntry>> loadAll({GoalKind? kind}) =>
+      _database.transaction(() async {
+        final profileQuery = _database.select(_database.goalProfiles);
+        if (kind != null) {
+          profileQuery.where((row) => row.kind.equals(kind.name));
+        }
+        final profiles = {
+          for (final row in await profileQuery.get())
+            (kind: row.kind, id: row.goalId): row,
+        };
+        final items = <GoalListEntry>[];
+        for (final selectedKind in kind == null ? GoalKind.values : [kind]) {
+          final goalTable = _database.goalTableName(selectedKind);
+          final (child, owner) = _records(selectedKind);
+          final rows = await _database
+              .customSelect(
+                'SELECT g.id, g.name, g.starts_on, g.ends_on, '
+                '(SELECT count(*) FROM $child r WHERE r.$owner = g.id) + '
+                '(SELECT count(*) FROM journal_entries j WHERE j.kind = ? AND j.goal_id = g.id) '
+                'AS record_count FROM $goalTable g',
+                variables: [Variable(selectedKind.name)],
+              )
+              .get();
+          for (final row in rows) {
+            final id = row.read<int>('id');
+            final details = profiles[(kind: selectedKind.name, id: id)];
+            items.add(
+              GoalListEntry(
+                key: (kind: selectedKind, id: id),
+                name: row.read<String>('name'),
+                startsOn: _date(row.read<String>('starts_on'))!,
+                endsOn: _date(row.readNullable<String>('ends_on')),
+                closedOn: _date(details?.closedOn),
+                description: details?.description,
+                reason: details?.reason,
+                recordCount: row.read<int>('record_count'),
+              ),
+            );
+          }
+        }
+        items.sort(GoalListEntry.compareByStartDate);
+        return items;
+      });
 
   @override
   Future<void> edit(

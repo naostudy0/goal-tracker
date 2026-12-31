@@ -81,9 +81,8 @@ void main() {
       expect(before.overlapsYear(2028), isTrue);
       await expectLater(library.close(key, start), throwsArgumentError);
       await library.close(key, nextYear);
-      final closed = (await library.loadAll()).firstWhere(
-        (entry) => entry.key == key,
-      );
+      final closed = (await library.loadAll(kind: GoalKind.cumulative)).single;
+      expect(closed.key, key);
       expect(closed.closedOn, nextYear);
       expect(closed.overlapsYear(2028), isTrue);
       expect(closed.overlapsYear(2029), isFalse);

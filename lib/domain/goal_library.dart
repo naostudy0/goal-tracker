@@ -33,6 +33,13 @@ final class GoalListEntry {
   final String? reason;
   final int recordCount;
 
+  static int compareByStartDate(GoalListEntry a, GoalListEntry b) {
+    final byDate = b.startsOn.compareTo(a.startsOn);
+    if (byDate != 0) return byDate;
+    final byKind = a.key.kind.index.compareTo(b.key.kind.index);
+    return byKind != 0 ? byKind : a.key.id.compareTo(b.key.id);
+  }
+
   DateTime? get lastDay => closedOn ?? endsOn;
 
   bool overlapsYear(int year) {
@@ -50,7 +57,7 @@ final class GoalListEntry {
 }
 
 abstract interface class GoalLibrary {
-  Future<List<GoalListEntry>> loadAll();
+  Future<List<GoalListEntry>> loadAll({GoalKind? kind});
   Future<void> edit(
     GoalKey key, {
     required String name,

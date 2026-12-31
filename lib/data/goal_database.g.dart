@@ -3140,6 +3140,376 @@ class MeasurementsCompanion extends UpdateCompanion<StoredMeasurement> {
   }
 }
 
+class $GoalProfilesTable extends GoalProfiles
+    with TableInfo<$GoalProfilesTable, StoredGoalProfile> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $GoalProfilesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reasonMeta = const VerificationMeta('reason');
+  @override
+  late final GeneratedColumn<String> reason = GeneratedColumn<String>(
+    'reason',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _closedOnMeta = const VerificationMeta(
+    'closedOn',
+  );
+  @override
+  late final GeneratedColumn<String> closedOn = GeneratedColumn<String>(
+    'closed_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    kind,
+    goalId,
+    description,
+    reason,
+    closedOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'goal_profiles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredGoalProfile> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reason')) {
+      context.handle(
+        _reasonMeta,
+        reason.isAcceptableOrUnknown(data['reason']!, _reasonMeta),
+      );
+    }
+    if (data.containsKey('closed_on')) {
+      context.handle(
+        _closedOnMeta,
+        closedOn.isAcceptableOrUnknown(data['closed_on']!, _closedOnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {kind, goalId};
+  @override
+  StoredGoalProfile map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredGoalProfile(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      reason: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reason'],
+      ),
+      closedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}closed_on'],
+      ),
+    );
+  }
+
+  @override
+  $GoalProfilesTable createAlias(String alias) {
+    return $GoalProfilesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredGoalProfile extends DataClass
+    implements Insertable<StoredGoalProfile> {
+  final String kind;
+  final int goalId;
+  final String? description;
+  final String? reason;
+  final String? closedOn;
+  const StoredGoalProfile({
+    required this.kind,
+    required this.goalId,
+    this.description,
+    this.reason,
+    this.closedOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['goal_id'] = Variable<int>(goalId);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || reason != null) {
+      map['reason'] = Variable<String>(reason);
+    }
+    if (!nullToAbsent || closedOn != null) {
+      map['closed_on'] = Variable<String>(closedOn);
+    }
+    return map;
+  }
+
+  GoalProfilesCompanion toCompanion(bool nullToAbsent) {
+    return GoalProfilesCompanion(
+      kind: Value(kind),
+      goalId: Value(goalId),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      reason: reason == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reason),
+      closedOn: closedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(closedOn),
+    );
+  }
+
+  factory StoredGoalProfile.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredGoalProfile(
+      kind: serializer.fromJson<String>(json['kind']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      description: serializer.fromJson<String?>(json['description']),
+      reason: serializer.fromJson<String?>(json['reason']),
+      closedOn: serializer.fromJson<String?>(json['closedOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'goalId': serializer.toJson<int>(goalId),
+      'description': serializer.toJson<String?>(description),
+      'reason': serializer.toJson<String?>(reason),
+      'closedOn': serializer.toJson<String?>(closedOn),
+    };
+  }
+
+  StoredGoalProfile copyWith({
+    String? kind,
+    int? goalId,
+    Value<String?> description = const Value.absent(),
+    Value<String?> reason = const Value.absent(),
+    Value<String?> closedOn = const Value.absent(),
+  }) => StoredGoalProfile(
+    kind: kind ?? this.kind,
+    goalId: goalId ?? this.goalId,
+    description: description.present ? description.value : this.description,
+    reason: reason.present ? reason.value : this.reason,
+    closedOn: closedOn.present ? closedOn.value : this.closedOn,
+  );
+  StoredGoalProfile copyWithCompanion(GoalProfilesCompanion data) {
+    return StoredGoalProfile(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      reason: data.reason.present ? data.reason.value : this.reason,
+      closedOn: data.closedOn.present ? data.closedOn.value : this.closedOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredGoalProfile(')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('description: $description, ')
+          ..write('reason: $reason, ')
+          ..write('closedOn: $closedOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, goalId, description, reason, closedOn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredGoalProfile &&
+          other.kind == this.kind &&
+          other.goalId == this.goalId &&
+          other.description == this.description &&
+          other.reason == this.reason &&
+          other.closedOn == this.closedOn);
+}
+
+class GoalProfilesCompanion extends UpdateCompanion<StoredGoalProfile> {
+  final Value<String> kind;
+  final Value<int> goalId;
+  final Value<String?> description;
+  final Value<String?> reason;
+  final Value<String?> closedOn;
+  final Value<int> rowid;
+  const GoalProfilesCompanion({
+    this.kind = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.description = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.closedOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  GoalProfilesCompanion.insert({
+    required String kind,
+    required int goalId,
+    this.description = const Value.absent(),
+    this.reason = const Value.absent(),
+    this.closedOn = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       goalId = Value(goalId);
+  static Insertable<StoredGoalProfile> custom({
+    Expression<String>? kind,
+    Expression<int>? goalId,
+    Expression<String>? description,
+    Expression<String>? reason,
+    Expression<String>? closedOn,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (goalId != null) 'goal_id': goalId,
+      if (description != null) 'description': description,
+      if (reason != null) 'reason': reason,
+      if (closedOn != null) 'closed_on': closedOn,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  GoalProfilesCompanion copyWith({
+    Value<String>? kind,
+    Value<int>? goalId,
+    Value<String?>? description,
+    Value<String?>? reason,
+    Value<String?>? closedOn,
+    Value<int>? rowid,
+  }) {
+    return GoalProfilesCompanion(
+      kind: kind ?? this.kind,
+      goalId: goalId ?? this.goalId,
+      description: description ?? this.description,
+      reason: reason ?? this.reason,
+      closedOn: closedOn ?? this.closedOn,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (reason.present) {
+      map['reason'] = Variable<String>(reason.value);
+    }
+    if (closedOn.present) {
+      map['closed_on'] = Variable<String>(closedOn.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('GoalProfilesCompanion(')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('description: $description, ')
+          ..write('reason: $reason, ')
+          ..write('closedOn: $closedOn, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$GoalDatabase extends GeneratedDatabase {
   _$GoalDatabase(QueryExecutor e) : super(e);
   $GoalDatabaseManager get managers => $GoalDatabaseManager(this);
@@ -3158,6 +3528,7 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
     this,
   );
   late final $MeasurementsTable measurements = $MeasurementsTable(this);
+  late final $GoalProfilesTable goalProfiles = $GoalProfilesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3172,6 +3543,7 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
     manualActivities,
     latestValueGoals,
     measurements,
+    goalProfiles,
   ];
 }
 
@@ -6069,6 +6441,221 @@ typedef $$MeasurementsTableProcessedTableManager =
       StoredMeasurement,
       PrefetchHooks Function({bool goalId})
     >;
+typedef $$GoalProfilesTableCreateCompanionBuilder =
+    GoalProfilesCompanion Function({
+      required String kind,
+      required int goalId,
+      Value<String?> description,
+      Value<String?> reason,
+      Value<String?> closedOn,
+      Value<int> rowid,
+    });
+typedef $$GoalProfilesTableUpdateCompanionBuilder =
+    GoalProfilesCompanion Function({
+      Value<String> kind,
+      Value<int> goalId,
+      Value<String?> description,
+      Value<String?> reason,
+      Value<String?> closedOn,
+      Value<int> rowid,
+    });
+
+class $$GoalProfilesTableFilterComposer
+    extends Composer<_$GoalDatabase, $GoalProfilesTable> {
+  $$GoalProfilesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get closedOn => $composableBuilder(
+    column: $table.closedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$GoalProfilesTableOrderingComposer
+    extends Composer<_$GoalDatabase, $GoalProfilesTable> {
+  $$GoalProfilesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reason => $composableBuilder(
+    column: $table.reason,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get closedOn => $composableBuilder(
+    column: $table.closedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$GoalProfilesTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $GoalProfilesTable> {
+  $$GoalProfilesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get goalId =>
+      $composableBuilder(column: $table.goalId, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reason =>
+      $composableBuilder(column: $table.reason, builder: (column) => column);
+
+  GeneratedColumn<String> get closedOn =>
+      $composableBuilder(column: $table.closedOn, builder: (column) => column);
+}
+
+class $$GoalProfilesTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $GoalProfilesTable,
+          StoredGoalProfile,
+          $$GoalProfilesTableFilterComposer,
+          $$GoalProfilesTableOrderingComposer,
+          $$GoalProfilesTableAnnotationComposer,
+          $$GoalProfilesTableCreateCompanionBuilder,
+          $$GoalProfilesTableUpdateCompanionBuilder,
+          (
+            StoredGoalProfile,
+            BaseReferences<
+              _$GoalDatabase,
+              $GoalProfilesTable,
+              StoredGoalProfile
+            >,
+          ),
+          StoredGoalProfile,
+          PrefetchHooks Function()
+        > {
+  $$GoalProfilesTableTableManager(_$GoalDatabase db, $GoalProfilesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$GoalProfilesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$GoalProfilesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$GoalProfilesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<String?> closedOn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GoalProfilesCompanion(
+                kind: kind,
+                goalId: goalId,
+                description: description,
+                reason: reason,
+                closedOn: closedOn,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required int goalId,
+                Value<String?> description = const Value.absent(),
+                Value<String?> reason = const Value.absent(),
+                Value<String?> closedOn = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => GoalProfilesCompanion.insert(
+                kind: kind,
+                goalId: goalId,
+                description: description,
+                reason: reason,
+                closedOn: closedOn,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$GoalProfilesTable, StoredGoalProfile>(table),
+                  BaseReferences<
+                    _$GoalDatabase,
+                    $GoalProfilesTable,
+                    StoredGoalProfile
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$GoalProfilesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $GoalProfilesTable,
+      StoredGoalProfile,
+      $$GoalProfilesTableFilterComposer,
+      $$GoalProfilesTableOrderingComposer,
+      $$GoalProfilesTableAnnotationComposer,
+      $$GoalProfilesTableCreateCompanionBuilder,
+      $$GoalProfilesTableUpdateCompanionBuilder,
+      (
+        StoredGoalProfile,
+        BaseReferences<_$GoalDatabase, $GoalProfilesTable, StoredGoalProfile>,
+      ),
+      StoredGoalProfile,
+      PrefetchHooks Function()
+    >;
 
 class $GoalDatabaseManager {
   final _$GoalDatabase _db;
@@ -6091,4 +6678,6 @@ class $GoalDatabaseManager {
       $$LatestValueGoalsTableTableManager(_db, _db.latestValueGoals);
   $$MeasurementsTableTableManager get measurements =>
       $$MeasurementsTableTableManager(_db, _db.measurements);
+  $$GoalProfilesTableTableManager get goalProfiles =>
+      $$GoalProfilesTableTableManager(_db, _db.goalProfiles);
 }

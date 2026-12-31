@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import '../domain/calendar_day.dart';
 import '../domain/latest_value_goal.dart';
 import '../domain/latest_value_repository.dart';
+import '../domain/goal_library.dart';
 import 'goal_database.dart';
 
 class DriftLatestValueRepository implements LatestValueRepository {
@@ -89,6 +90,7 @@ class DriftLatestValueRepository implements LatestValueRepository {
     required int value,
     int? measurementId,
   }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.latest, goalId);
     final goal = _goal(await _find(goalId));
     final entry = Measurement(day: day, recordedAt: now, value: value);
     if (!goal.includes(entry.day) || entry.day.isAfter(calendarDay(now))) {
@@ -126,7 +128,8 @@ class DriftLatestValueRepository implements LatestValueRepository {
   Future<void> deleteMeasurement({
     required int goalId,
     required int measurementId,
-  }) async {
+  }) => _database.transaction(() async {
+    await _database.requireOpenGoal(GoalKind.latest, goalId);
     final deleted =
         await (_database.delete(_database.measurements)..where(
               (table) =>
@@ -134,7 +137,7 @@ class DriftLatestValueRepository implements LatestValueRepository {
             ))
             .go();
     if (deleted == 0) throw StateError('Measurement not found.');
-  }
+  });
 
   Future<StoredLatestValueGoal> _find(int id) async {
     final row = await (_database.select(

@@ -103,12 +103,14 @@ class DailyHabitHistoryScreen extends StatefulWidget {
     required this.savedHabit,
     required this.repository,
     required this.today,
+    this.closedOn,
     required this.referenceDay,
   });
 
   final SavedDailyHabit savedHabit;
   final DailyHabitRepository repository;
   final DateTime Function() today;
+  final DateTime? closedOn;
   final ValueListenable<DateTime> referenceDay;
 
   @override
@@ -165,13 +167,16 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
         body: ValueListenableBuilder(
           valueListenable: widget.referenceDay,
           builder: (context, today, _) {
-            final last = habit.lastDayThrough(today);
+            final closedOn = widget.closedOn;
+            final last = closedOn ?? habit.lastDayThrough(today);
             final days = last.difference(habit.startsOn).inDays + 1;
             final progress = calculateDailyHabitProgress(
               startsOn: habit.startsOn,
-              endsOn: habit.endsOn,
+              endsOn: closedOn ?? habit.endsOn,
               checks: _checks,
-              referenceDate: today,
+              referenceDate: closedOn == null
+                  ? today
+                  : closedOn.add(const Duration(days: 1)),
             );
             return Center(
               child: ConstrainedBox(
@@ -190,10 +195,14 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
                               style: Theme.of(context).textTheme.headlineSmall,
                             ),
                             _ProgressText(progress),
-                            if (progress.achieved) const Text('達成しました'),
-                            const Text(
-                              '訂正できるのは、今日と過去${DailyHabit.correctionDays}日です。',
-                            ),
+                            if (closedOn != null) const Text('終了済み'),
+                            if (progress.achieved &&
+                                (closedOn == null || closedOn == habit.endsOn))
+                              const Text('達成しました'),
+                            if (closedOn == null)
+                              const Text(
+                                '訂正できるのは、今日と過去${DailyHabit.correctionDays}日です。',
+                              ),
                           ],
                         ),
                       );
@@ -208,7 +217,7 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
                     return ListTile(
                       title: Text(localizations.formatFullDate(day)),
                       subtitle: Text(_checkLabel(_checks[day])),
-                      trailing: habit.canEdit(day, today)
+                      trailing: closedOn == null && habit.canEdit(day, today)
                           ? PopupMenuButton<_CheckChange>(
                               enabled: !_saving,
                               tooltip: '記録を訂正',

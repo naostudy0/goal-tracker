@@ -8,11 +8,13 @@ import '../../domain/cumulative_goal_repository.dart';
 import '../../domain/daily_habit_repository.dart';
 import '../../domain/manual_goal_repository.dart';
 import '../../domain/latest_value_repository.dart';
+import '../../domain/goal_library.dart';
 import '../backup/cumulative_backup_screen.dart';
 import '../habits/daily_habit_form.dart';
 import '../habits/daily_habit_views.dart';
 import '../manual/manual_goal_screen.dart';
 import '../latest/latest_value_screen.dart';
+import '../library/goal_library_view.dart';
 import 'contribution_editor.dart';
 import 'cumulative_history_screen.dart';
 import 'cumulative_remaining_chart.dart';
@@ -24,6 +26,7 @@ class CumulativeGoalScreen extends StatefulWidget {
     required this.habitRepository,
     required this.manualRepository,
     required this.latestRepository,
+    required this.library,
     required this.today,
     required this.backupFiles,
   });
@@ -32,6 +35,7 @@ class CumulativeGoalScreen extends StatefulWidget {
   final DailyHabitRepository habitRepository;
   final ManualGoalRepository manualRepository;
   final LatestValueRepository latestRepository;
+  final GoalLibrary library;
   final DateTime Function() today;
   final BackupFiles backupFiles;
 
@@ -45,6 +49,9 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Timer _midnightTimer;
   late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
   final _savingHabits = <int>{};
+  bool _managingGoal = false;
+  int _tab = 0;
+  late int _year = widget.today().year;
 
   Future<
     (
@@ -52,6 +59,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       List<SavedDailyHabit>,
       List<SavedManualGoal>,
       List<SavedLatestValueGoal>,
+      List<GoalListEntry>,
     )
   >
   _loadGoals() => (
@@ -59,6 +67,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     widget.habitRepository.loadAll(),
     widget.manualRepository.loadAll(),
     widget.latestRepository.loadAll(),
+    widget.library.loadAll(),
   ).wait;
 
   @override
@@ -120,13 +129,17 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openHistory(SavedCumulativeGoal goal) async {
+  Future<void> _openHistory(
+    SavedCumulativeGoal goal, {
+    DateTime? closedOn,
+  }) async {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (context) => CumulativeHistoryScreen(
           repository: widget.repository,
           savedGoal: goal,
+          closedOn: closedOn,
           today: widget.today,
           referenceDay: _referenceDay,
         ),
@@ -148,7 +161,10 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openHabitHistory(SavedDailyHabit habit) async {
+  Future<void> _openHabitHistory(
+    SavedDailyHabit habit, {
+    DateTime? closedOn,
+  }) async {
     ScaffoldMessenger.of(context).clearSnackBars();
     await Navigator.push<void>(
       context,
@@ -158,6 +174,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
           repository: widget.habitRepository,
           today: widget.today,
           referenceDay: _referenceDay,
+          closedOn: closedOn,
         ),
       ),
     );
@@ -224,12 +241,16 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openManualGoal(SavedManualGoal goal) async {
+  Future<void> _openManualGoal(
+    SavedManualGoal goal, {
+    bool readOnly = false,
+  }) async {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => ManualGoalScreen(
           goalId: goal.id,
+          readOnly: readOnly,
           repository: widget.manualRepository,
           today: widget.today,
           referenceDay: _referenceDay,
@@ -261,12 +282,16 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
-  Future<void> _openLatestHistory(SavedLatestValueGoal goal) async {
+  Future<void> _openLatestHistory(
+    SavedLatestValueGoal goal, {
+    bool readOnly = false,
+  }) async {
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
         builder: (_) => LatestValueScreen(
           goalId: goal.id,
+          readOnly: readOnly,
           repository: widget.latestRepository,
           today: widget.today,
           referenceDay: _referenceDay,
@@ -286,126 +311,338 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
+  Future<void> _editLibraryGoal(GoalListEntry entry) async {
+    if (_managingGoal) return;
+    setState(() => _managingGoal = true);
+    try {
+      final saved = await showGoalInfoDialog(context, entry, widget.library);
+      if (mounted && saved == true) _reload();
+    } finally {
+      if (mounted) setState(() => _managingGoal = false);
+    }
+  }
+
+  Future<void> _updateLibraryGoal(
+    GoalListEntry entry, {
+    required bool deleting,
+  }) async {
+    if (_managingGoal) return;
+    final action = deleting ? '削除する' : '終了する';
+    setState(() => _managingGoal = true);
+    var message = '変更できませんでした。もう一度お試しください。';
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(deleting ? '目標を削除しますか？' : '目標を終了しますか？'),
+          content: Text(
+            deleting
+                ? '「${entry.name}」と記録${entry.recordCount}件を削除します。'
+                : '終了した目標は「目標」タブで振り返れます。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      if (deleting) {
+        if (!await widget.library.delete(
+          entry.key,
+          expectedRecordCount: entry.recordCount,
+        )) {
+          message = '記録件数が変わったため、目標を表示し直しました。';
+          if (mounted) _goalNotice(message);
+        }
+      } else {
+        await widget.library.close(entry.key, widget.today());
+      }
+      if (mounted) _reload();
+    } on ArgumentError {
+      if (mounted) _goalNotice('目標の期間と記録の日付を確認してください。');
+    } catch (_) {
+      if (mounted) _goalNotice(message);
+    } finally {
+      if (mounted) setState(() => _managingGoal = false);
+    }
+  }
+
+  void _goalNotice(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('ホーム'),
+      title: Text(const ['ホーム', '目標', '設定'][_tab]),
       actions: [
-        IconButton(
-          onPressed: _openBackup,
-          tooltip: 'バックアップ',
-          icon: const Icon(Icons.save_alt),
-        ),
+        if (_tab == 0)
+          IconButton(
+            onPressed: _openBackup,
+            tooltip: 'バックアップ',
+            icon: const Icon(Icons.save_alt),
+          ),
+      ],
+    ),
+    bottomNavigationBar: NavigationBar(
+      selectedIndex: _tab,
+      onDestinationSelected: (index) => setState(() => _tab = index),
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'ホーム'),
+        NavigationDestination(icon: Icon(Icons.flag_outlined), label: '目標'),
+        NavigationDestination(icon: Icon(Icons.settings_outlined), label: '設定'),
       ],
     ),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: FutureBuilder(
-          future: _goals,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const CircularProgressIndicator();
-            }
-            if (snapshot.hasError) {
-              return _message('目標を読み込めませんでした。', 'やり直す', _reload);
-            }
-            final (goals, habits, manualGoals, latestGoals) = snapshot.data!;
-            if (goals.isEmpty &&
-                habits.isEmpty &&
-                manualGoals.isEmpty &&
-                latestGoals.isEmpty) {
-              return _message(
-                '目標を作って、日々の取り組みを記録しましょう。',
-                '最初の目標を作る',
-                _openGoalForm,
-                secondary: Wrap(
-                  spacing: 8,
-                  children: [_habitButton(), _manualButton(), _latestButton()],
-                ),
-              );
-            }
-            return ListView.separated(
-              padding: const EdgeInsets.all(20),
-              itemCount:
-                  goals.length +
-                  habits.length +
-                  manualGoals.length +
-                  latestGoals.length +
-                  1,
-              separatorBuilder: (context, index) => const SizedBox(height: 12),
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Wrap(
-                      spacing: 8,
-                      children: [
-                        FilledButton.icon(
-                          onPressed: _openGoalForm,
-                          icon: const Icon(Icons.add),
-                          label: const Text('目標を追加'),
-                        ),
-                        _habitButton(),
-                        _manualButton(),
-                        _latestButton(),
-                      ],
-                    ),
-                  );
-                }
-
-                if (index > goals.length + habits.length + manualGoals.length) {
-                  final latest =
-                      latestGoals[index -
-                          goals.length -
-                          habits.length -
-                          manualGoals.length -
-                          1];
-                  return LatestValueCard(
-                    goal: latest.goal,
-                    day: _referenceDay.value,
-                    onRecord: () => _recordLatest(latest),
-                    onHistory: () => _openLatestHistory(latest),
-                  );
-                }
-                if (index > goals.length + habits.length) {
-                  final goal =
-                      manualGoals[index - goals.length - habits.length - 1];
-                  return ManualGoalCard(
-                    goal: goal.goal,
-                    day: _referenceDay.value,
-                    onRecord: () => _recordManual(goal),
-                    onOpen: () => _openManualGoal(goal),
-                  );
-                }
-                if (index > goals.length) {
-                  final habit = habits[index - goals.length - 1];
-                  final saving = _savingHabits.contains(habit.id);
-                  return DailyHabitCard(
-                    habit: habit.habit,
-                    referenceDay: _referenceDay.value,
-                    onRecord: saving
-                        ? null
-                        : () => _saveHabit(
-                            habit,
-                            calendarDay(widget.today()),
-                            performed: true,
+        child: _tab == 2
+            ? ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.save_alt),
+                    title: const Text('バックアップ'),
+                    onTap: _openBackup,
+                  ),
+                ],
+              )
+            : FutureBuilder(
+                future: _goals,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState != ConnectionState.done) {
+                    return const CircularProgressIndicator();
+                  }
+                  if (snapshot.hasError) {
+                    return _message('目標を読み込めませんでした。', 'やり直す', _reload);
+                  }
+                  final (allGoals, allHabits, allManual, allLatest, catalog) =
+                      snapshot.data!;
+                  if (_tab == 1) {
+                    return GoalLibraryView(
+                      entries: catalog,
+                      busy: _managingGoal,
+                      onEdit: _editLibraryGoal,
+                      onEnd: (entry) =>
+                          _updateLibraryGoal(entry, deleting: false),
+                      onDelete: (entry) =>
+                          _updateLibraryGoal(entry, deleting: true),
+                      today: widget.today,
+                      year: _year,
+                      changeYear: (year) => setState(() => _year = year),
+                      summary: (entry) {
+                        if (entry.key.kind != GoalKind.cumulative) return null;
+                        final goal = allGoals
+                            .where((goal) => goal.id == entry.key.id)
+                            .firstOrNull
+                            ?.goal;
+                        final today = _referenceDay.value;
+                        final end = entry.lastDay;
+                        final day = end != null && end.isBefore(today)
+                            ? end
+                            : today;
+                        final progress = goal?.progressOn(day);
+                        final revision = goal?.revisionOn(day);
+                        return progress == null || revision == null
+                            ? null
+                            : '通算 ${progress.total} / ${revision.target} 回';
+                      },
+                      openHistory: (entry) async {
+                        final id = entry.key.id;
+                        final readOnly = entry.closedOn != null;
+                        switch (entry.key.kind) {
+                          case GoalKind.cumulative:
+                            final goal = allGoals
+                                .where((goal) => goal.id == id)
+                                .firstOrNull;
+                            if (goal != null) {
+                              await _openHistory(
+                                goal,
+                                closedOn: entry.closedOn,
+                              );
+                            }
+                          case GoalKind.habit:
+                            final habit = allHabits
+                                .where((habit) => habit.id == id)
+                                .firstOrNull;
+                            if (habit != null) {
+                              await _openHabitHistory(
+                                habit,
+                                closedOn: entry.closedOn,
+                              );
+                            }
+                          case GoalKind.manual:
+                            final goal = allManual
+                                .where((goal) => goal.id == id)
+                                .firstOrNull;
+                            if (goal != null) {
+                              await _openManualGoal(goal, readOnly: readOnly);
+                            }
+                          case GoalKind.latest:
+                            final goal = allLatest
+                                .where((goal) => goal.id == id)
+                                .firstOrNull;
+                            if (goal != null) {
+                              await _openLatestHistory(
+                                goal,
+                                readOnly: readOnly,
+                              );
+                            }
+                        }
+                      },
+                    );
+                  }
+                  final hidden = {
+                    for (final entry in catalog)
+                      if (!entry.activeOn(_referenceDay.value)) entry.key,
+                  };
+                  final goals = allGoals
+                      .where(
+                        (goal) => !hidden.contains((
+                          kind: GoalKind.cumulative,
+                          id: goal.id,
+                        )),
+                      )
+                      .toList();
+                  final habits = allHabits
+                      .where(
+                        (habit) => !hidden.contains((
+                          kind: GoalKind.habit,
+                          id: habit.id,
+                        )),
+                      )
+                      .toList();
+                  final manualGoals = allManual
+                      .where(
+                        (goal) => !hidden.contains((
+                          kind: GoalKind.manual,
+                          id: goal.id,
+                        )),
+                      )
+                      .toList();
+                  final latestGoals = allLatest
+                      .where(
+                        (goal) => !hidden.contains((
+                          kind: GoalKind.latest,
+                          id: goal.id,
+                        )),
+                      )
+                      .toList();
+                  if (goals.isEmpty &&
+                      habits.isEmpty &&
+                      manualGoals.isEmpty &&
+                      latestGoals.isEmpty) {
+                    return _message(
+                      catalog.isEmpty
+                          ? '目標を作って、日々の取り組みを記録しましょう。'
+                          : '現在取り組んでいる目標はありません。',
+                      catalog.isEmpty ? '最初の目標を作る' : '目標を追加',
+                      _openGoalForm,
+                      secondary: Wrap(
+                        spacing: 8,
+                        children: [
+                          _habitButton(),
+                          _manualButton(),
+                          _latestButton(),
+                        ],
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.all(20),
+                    itemCount:
+                        goals.length +
+                        habits.length +
+                        manualGoals.length +
+                        latestGoals.length +
+                        1,
+                    separatorBuilder: (context, index) =>
+                        const SizedBox(height: 12),
+                    itemBuilder: (context, index) {
+                      if (index == 0) {
+                        return Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: Wrap(
+                            spacing: 8,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: _openGoalForm,
+                                icon: const Icon(Icons.add),
+                                label: const Text('目標を追加'),
+                              ),
+                              _habitButton(),
+                              _manualButton(),
+                              _latestButton(),
+                            ],
                           ),
-                    onHistory: saving ? null : () => _openHabitHistory(habit),
+                        );
+                      }
+
+                      if (index >
+                          goals.length + habits.length + manualGoals.length) {
+                        final latest =
+                            latestGoals[index -
+                                goals.length -
+                                habits.length -
+                                manualGoals.length -
+                                1];
+                        return LatestValueCard(
+                          goal: latest.goal,
+                          day: _referenceDay.value,
+                          onRecord: () => _recordLatest(latest),
+                          onHistory: () => _openLatestHistory(latest),
+                        );
+                      }
+                      if (index > goals.length + habits.length) {
+                        final goal =
+                            manualGoals[index -
+                                goals.length -
+                                habits.length -
+                                1];
+                        return ManualGoalCard(
+                          goal: goal.goal,
+                          day: _referenceDay.value,
+                          onRecord: () => _recordManual(goal),
+                          onOpen: () => _openManualGoal(goal),
+                        );
+                      }
+                      if (index > goals.length) {
+                        final habit = habits[index - goals.length - 1];
+                        final saving = _savingHabits.contains(habit.id);
+                        return DailyHabitCard(
+                          habit: habit.habit,
+                          referenceDay: _referenceDay.value,
+                          onRecord: saving
+                              ? null
+                              : () => _saveHabit(
+                                  habit,
+                                  calendarDay(widget.today()),
+                                  performed: true,
+                                ),
+                          onHistory: saving
+                              ? null
+                              : () => _openHabitHistory(habit),
+                        );
+                      }
+                      final savedGoal = goals[index - 1];
+                      return _GoalCard(
+                        savedGoal: savedGoal,
+                        referenceDay: _referenceDay.value,
+                        onRecord: () => _record(savedGoal),
+                        onHistory: () => _openHistory(savedGoal),
+                        onRevise: () => _openGoalForm(savedGoal: savedGoal),
+                      );
+                    },
                   );
-                }
-                final savedGoal = goals[index - 1];
-                return _GoalCard(
-                  savedGoal: savedGoal,
-                  referenceDay: _referenceDay.value,
-                  onRecord: () => _record(savedGoal),
-                  onHistory: () => _openHistory(savedGoal),
-                  onRevise: () => _openGoalForm(savedGoal: savedGoal),
-                );
-              },
-            );
-          },
-        ),
+                },
+              ),
       ),
     ),
   );

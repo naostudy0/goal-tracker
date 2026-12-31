@@ -96,12 +96,14 @@ class ManualGoalScreen extends StatefulWidget {
     required this.repository,
     required this.today,
     required this.referenceDay,
+    this.readOnly = false,
   });
 
   final int goalId;
   final ManualGoalRepository repository;
   final DateTime Function() today;
   final ValueListenable<DateTime> referenceDay;
+  final bool readOnly;
 
   @override
   State<ManualGoalScreen> createState() => _ManualGoalScreenState();
@@ -240,7 +242,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
                     Wrap(
                       spacing: 8,
                       children: [
-                        if (canRecord) ...[
+                        if (!widget.readOnly && canRecord) ...[
                           FilledButton(
                             onPressed: _busy ? null : () => _edit(saved),
                             child: const Text('活動を記録'),
@@ -254,7 +256,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
                             ),
                           ),
                         ],
-                        if (goal.achievedOn != null)
+                        if (!widget.readOnly && goal.achievedOn != null)
                           TextButton(
                             onPressed: _busy
                                 ? null
@@ -280,21 +282,25 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
               return ListTile(
                 title: Text(localizations.formatFullDate(entry.activity.day)),
                 subtitle: Text(_activityText(entry.activity)),
-                onTap: _busy ? null : () => _edit(saved, entry),
-                trailing: IconButton(
-                  tooltip: '活動を削除',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: _busy
-                      ? null
-                      : () => _confirmAction(
-                          title: 'この活動を削除しますか？',
-                          action: '削除する',
-                          save: () => widget.repository.deleteActivity(
-                            goalId: widget.goalId,
-                            activityId: entry.id,
-                          ),
-                        ),
-                ),
+                onTap: _busy || widget.readOnly
+                    ? null
+                    : () => _edit(saved, entry),
+                trailing: widget.readOnly
+                    ? null
+                    : IconButton(
+                        tooltip: '活動を削除',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _busy
+                            ? null
+                            : () => _confirmAction(
+                                title: 'この活動を削除しますか？',
+                                action: '削除する',
+                                save: () => widget.repository.deleteActivity(
+                                  goalId: widget.goalId,
+                                  activityId: entry.id,
+                                ),
+                              ),
+                      ),
               );
             },
           );

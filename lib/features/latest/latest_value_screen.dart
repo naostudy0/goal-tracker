@@ -130,11 +130,13 @@ class LatestValueScreen extends StatefulWidget {
     required this.repository,
     required this.today,
     required this.referenceDay,
+    this.readOnly = false,
   });
   final int goalId;
   final LatestValueRepository repository;
   final DateTime Function() today;
   final ValueListenable<DateTime> referenceDay;
+  final bool readOnly;
 
   @override
   State<LatestValueScreen> createState() => _LatestValueScreenState();
@@ -248,7 +250,8 @@ class _LatestValueScreenState extends State<LatestValueScreen> {
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
                     _LatestStatus(goal: goal, today: today),
-                    if (!goal.lastRecordableDay(today).isBefore(goal.startsOn))
+                    if (!widget.readOnly &&
+                        !goal.lastRecordableDay(today).isBefore(goal.startsOn))
                       FilledButton(
                         onPressed: _deleting ? null : () => _record(saved),
                         child: const Text('測定値を記録'),
@@ -264,12 +267,16 @@ class _LatestValueScreenState extends State<LatestValueScreen> {
                 subtitle: Text(
                   '${formatMeasurement(entry.measurement.value)} ${goal.unit}',
                 ),
-                onTap: _deleting ? null : () => _record(saved, entry),
-                trailing: IconButton(
-                  tooltip: '測定を削除',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: _deleting ? null : () => _delete(entry),
-                ),
+                onTap: _deleting || widget.readOnly
+                    ? null
+                    : () => _record(saved, entry),
+                trailing: widget.readOnly
+                    ? null
+                    : IconButton(
+                        tooltip: '測定を削除',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: _deleting ? null : () => _delete(entry),
+                      ),
               );
             },
           );

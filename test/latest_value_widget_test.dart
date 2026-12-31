@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/latest_value_goal.dart';
+import 'package:goal_tracker/domain/goal_library.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_goal_library.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
 import 'support/fake_latest_value_repository.dart';
@@ -33,11 +35,25 @@ void main() {
             habitRepository: FakeDailyHabitRepository(),
             manualRepository: FakeManualGoalRepository(),
             latestRepository: repository,
+            library: FakeGoalLibrary([
+              GoalListEntry(
+                key: (kind: GoalKind.latest, id: 1),
+                name: '架空の測定目標',
+                startsOn: start,
+                endsOn: null,
+                closedOn: null,
+                description: null,
+                reason: null,
+                recordCount: 0,
+              ),
+            ]),
             today: () => now,
           ),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('測定の履歴'));
+        await tester.tap(find.text('目標'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('履歴を見る'));
         await tester.pumpAndSettle();
         expect(find.text('測定値を記録'), findsNothing);
 
@@ -70,6 +86,7 @@ void main() {
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
         today: () => DateTime.utc(2027, 1, 3),
       ),
     );

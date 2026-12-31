@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/daily_habit.dart';
 import '../../domain/daily_habit_repository.dart';
 import '../goals/home_goal_card.dart';
+import '../shared/record_calendar.dart';
 
 String _checkLabel(bool? value) => switch (value) {
   true => '実施',
@@ -109,6 +110,44 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
   late final _checks = {...widget.savedHabit.habit.checks};
   bool _saving = false;
 
+  @override
+  void didUpdateWidget(covariant DailyHabitHistoryScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final checks = widget.savedHabit.habit.checks;
+    if (!identical(oldWidget.savedHabit.habit.checks, checks)) {
+      _checks
+        ..clear()
+        ..addAll(checks);
+    }
+  }
+
+  Future<void> _edit(DateTime day) async {
+    if (_saving) return;
+    final dates = MaterialLocalizations.of(context);
+    final change = await showDialog<_CheckChange>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: Text(dates.formatFullDate(day)),
+        children: [
+          ListTile(
+            title: const Text('実施'),
+            onTap: () => Navigator.pop(context, _CheckChange.performed),
+          ),
+          ListTile(
+            title: const Text('未実施'),
+            onTap: () => Navigator.pop(context, _CheckChange.skipped),
+          ),
+          if (_checks.containsKey(day))
+            ListTile(
+              title: const Text('記録を解除'),
+              onTap: () => Navigator.pop(context, _CheckChange.clear),
+            ),
+        ],
+      ),
+    );
+    if (mounted && change != null) await _save(day, change);
+  }
+
   Future<void> _save(DateTime day, _CheckChange change) async {
     if (_saving) return;
     setState(() => _saving = true);
@@ -147,7 +186,6 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final habit = widget.savedHabit.habit;
-    final localizations = MaterialLocalizations.of(context);
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -157,7 +195,6 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
           builder: (context, today, _) {
             final closedOn = widget.closedOn;
             final last = closedOn ?? habit.lastDayThrough(today);
-            final days = last.difference(habit.startsOn).inDays + 1;
             final progress = calculateDailyHabitProgress(
               startsOn: habit.startsOn,
               endsOn: closedOn ?? habit.endsOn,
@@ -169,66 +206,56 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
             return Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 560),
-                child: ListView.builder(
-                  itemCount: days < 1 ? 2 : days + 1,
-                  itemBuilder: (context, index) {
-                    if (index == 0) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              habit.name,
-                              style: Theme.of(context).textTheme.headlineSmall,
-                            ),
-                            _ProgressText(progress),
-                            ?widget.extras,
-                            if (closedOn != null) const Text('終了済み'),
-                            if (progress.achieved &&
-                                (closedOn == null || closedOn == habit.endsOn))
-                              const Text('達成しました'),
-                            if (closedOn == null)
-                              const Text(
-                                '訂正できるのは、今日と過去${DailyHabit.correctionDays}日です。',
-                              ),
-                          ],
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Text(
+                      habit.name,
+                      style: Theme.of(context).textTheme.headlineSmall,
+                    ),
+                    _ProgressText(progress),
+                    if (closedOn != null) const Text('終了済み'),
+                    if (progress.achieved &&
+                        (closedOn == null || closedOn == habit.endsOn))
+                      const Text('達成しました'),
+                    if (last.isBefore(habit.startsOn))
+                      const Text('習慣の開始前です。')
+                    else ...[
+                      const SizedBox(height: 16),
+                      Text(
+                        '記録カレンダー',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      if (closedOn == null)
+                        const Text(
+                          '訂正できるのは、今日と過去${DailyHabit.correctionDays}日です。',
                         ),
-                      );
-                    }
-                    if (days < 1) {
-                      return const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Text('習慣の開始前です。'),
-                      );
-                    }
-                    final day = last.subtract(Duration(days: index - 1));
-                    return ListTile(
-                      title: Text(localizations.formatFullDate(day)),
-                      subtitle: Text(_checkLabel(_checks[day])),
-                      trailing: closedOn == null && habit.canEdit(day, today)
-                          ? PopupMenuButton<_CheckChange>(
-                              enabled: !_saving,
-                              tooltip: '記録を訂正',
-                              onSelected: (change) => _save(day, change),
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                  value: _CheckChange.performed,
-                                  child: Text('実施'),
-                                ),
-                                PopupMenuItem(
-                                  value: _CheckChange.skipped,
-                                  child: Text('未実施'),
-                                ),
-                                PopupMenuItem(
-                                  value: _CheckChange.clear,
-                                  child: Text('記録を解除'),
-                                ),
-                              ],
-                            )
-                          : null,
-                    );
-                  },
+                      RecordCalendar(
+                        today: today,
+                        firstDay: habit.startsOn,
+                        lastDay: last,
+                        legend: const [
+                          CalendarLegend(Icons.check, '実施'),
+                          CalendarLegend(Icons.close, '未実施'),
+                          CalendarLegend(Icons.circle_outlined, '未記録'),
+                          CalendarLegend(Icons.remove, '対象外'),
+                        ],
+                        markForDay: (day, _) =>
+                            day.isBefore(habit.startsOn) || day.isAfter(last)
+                            ? const CalendarDayMark(
+                                label: '対象外',
+                                icon: Icons.remove,
+                              )
+                            : _habitMark(_checks[day]),
+                        canEdit: (day) =>
+                            !_saving &&
+                            closedOn == null &&
+                            habit.canEdit(day, today),
+                        onEdit: _edit,
+                      ),
+                    ],
+                    ?widget.extras,
+                  ],
                 ),
               ),
             );
@@ -238,3 +265,14 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
     );
   }
 }
+
+CalendarDayMark _habitMark(bool? value) => CalendarDayMark(
+  label: _checkLabel(value),
+  icon: switch (value) {
+    true => Icons.check,
+    false => Icons.close,
+    null => Icons.circle_outlined,
+  },
+  recorded: value != null,
+  highlighted: value == true,
+);

@@ -70,6 +70,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Timer _midnightTimer;
   late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
   final _savingHabits = <int>{};
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason>? _habitNotice;
   bool _openingJournal = false;
   int _tab = 0;
   late int _year = widget.today().year;
@@ -217,6 +218,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _record(SavedCumulativeGoal goal) async {
+    _dismissHabitNotice();
     final day = calendarDay(widget.today());
     final saved = await showContributionEditor(
       context,
@@ -231,6 +233,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _openGoalDetail(GoalKey key) async {
+    _dismissHabitNotice();
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -469,12 +472,19 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
+  void _dismissHabitNotice() {
+    if (_habitNotice == null) return;
+    _habitNotice = null;
+    ScaffoldMessenger.of(context).removeCurrentSnackBar();
+  }
+
   Future<void> _saveHabit(
     SavedDailyHabit habit,
     DateTime day, {
     required bool? performed,
   }) async {
     if (_savingHabits.contains(habit.id)) return;
+    _dismissHabitNotice();
     final messenger = ScaffoldMessenger.of(context)..clearSnackBars();
     setState(() => _savingHabits.add(habit.id));
     try {
@@ -486,9 +496,12 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       );
       if (!mounted) return;
       _reload();
-      if (performed == true) {
-        messenger.showSnackBar(
+      if (performed == true &&
+          _tab == 0 &&
+          ModalRoute.of(context)?.isCurrent == true) {
+        final notice = messenger.showSnackBar(
           SnackBar(
+            persist: false,
             content: const Text('実施を記録しました。'),
             action: SnackBarAction(
               label: '取り消す',
@@ -496,6 +509,12 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   _saveHabit(habit, day, performed: habit.habit.checks[day]),
             ),
           ),
+        );
+        _habitNotice = notice;
+        unawaited(
+          notice.closed.then((_) {
+            if (identical(_habitNotice, notice)) _habitNotice = null;
+          }),
         );
       }
     } catch (_) {
@@ -537,6 +556,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _recordManual(SavedManualGoal goal) async {
+    _dismissHabitNotice();
     final saved = await showManualActivity(
       context,
       goal: goal,
@@ -560,6 +580,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _recordLatest(SavedLatestValueGoal goal) async {
+    _dismissHabitNotice();
     final saved = await showMeasurement(
       context,
       saved: goal,
@@ -585,7 +606,11 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     ),
     bottomNavigationBar: NavigationBar(
       selectedIndex: _tab,
-      onDestinationSelected: (index) => setState(() => _tab = index),
+      onDestinationSelected: (index) {
+        if (index == _tab) return;
+        _dismissHabitNotice();
+        setState(() => _tab = index);
+      },
       destinations: const [
         NavigationDestination(icon: Icon(Icons.home_outlined), label: 'ホーム'),
         NavigationDestination(icon: Icon(Icons.flag_outlined), label: '目標'),

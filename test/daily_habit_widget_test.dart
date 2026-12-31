@@ -14,7 +14,19 @@ import 'support/fake_latest_value_repository.dart';
 
 void main() {
   final first = DateTime.utc(2027, 1, 1);
+  final second = DateTime.utc(2027, 1, 2);
   final third = DateTime.utc(2027, 1, 3);
+
+  Finder calendarDay(WidgetTester tester, DateTime day, String status) {
+    final dates = MaterialLocalizations.of(
+      tester.element(find.text('記録カレンダー')),
+    );
+    final label = '${dates.formatFullDate(day)}、$status';
+    return find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.label == label,
+      description: label,
+    );
+  }
 
   testWidgets('habit read failures leave cumulative actions available', (
     tester,
@@ -97,6 +109,41 @@ void main() {
     expect((await repository.loadAll()).single.habit.checks, isEmpty);
   });
 
+  for (final action in ['詳細を開く', '設定タブへ移る', '4秒待つ']) {
+    testWidgets('dismisses the home habit notification: $action', (
+      tester,
+    ) async {
+      final habits = FakeDailyHabitRepository([
+        DailyHabit(name: '架空の習慣', startsOn: first),
+      ]);
+      await tester.pumpWidget(
+        GoalTrackerApp(
+          repository: FakeCumulativeGoalRepository(),
+          habitRepository: habits,
+          manualRepository: FakeManualGoalRepository(),
+          latestRepository: FakeLatestValueRepository(),
+          library: FakeGoalLibrary(),
+          today: () => first,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('実施した'));
+      await tester.pumpAndSettle();
+      expect(find.text('実施を記録しました。'), findsOneWidget);
+      if (action == '4秒待つ') {
+        await tester.pump(const Duration(seconds: 4));
+      } else if (action == '詳細を開く') {
+        await tester.tap(find.text('架空の習慣'));
+      } else {
+        await tester.tap(find.text('設定'));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('実施を記録しました。'), findsNothing);
+      expect(find.text('取り消す'), findsNothing);
+      expect((await habits.loadAll()).single.habit.checks, {first: true});
+    });
+  }
+
   testWidgets('fills a missing past check and refreshes home progress', (
     tester,
   ) async {
@@ -117,19 +164,65 @@ void main() {
     expect(find.text('実施率 50.0%（1/2日）'), findsOneWidget);
     await tester.tap(find.text('ストレッチ'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('記録を訂正').at(1));
+    await tester.tap(calendarDay(tester, second, '未記録、追加'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('未実施').hitTestable());
+    await tester.tap(find.widgetWithText(ListTile, '未実施'));
     await tester.pumpAndSettle();
-    expect(find.text('未実施'), findsOneWidget);
-    await tester.tap(find.byTooltip('記録を訂正').at(1));
+    await tester.tap(calendarDay(tester, second, '未実施、編集'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('実施').hitTestable().last);
+    await tester.tap(find.widgetWithText(ListTile, '記録を解除'));
     await tester.pumpAndSettle();
+    await tester.tap(calendarDay(tester, second, '未記録、追加'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '実施'));
+    await tester.pumpAndSettle();
+    expect(calendarDay(tester, second, '実施、編集'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('実施率 100.0%（2/2日）'), findsOneWidget);
     expect(find.text('連続 2日'), findsOneWidget);
+  });
+
+  testWidgets('keeps the seven-day correction window when changing month', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(480, 920);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final today = DateTime.utc(2027, 2, 5);
+    final lastEditable = DateTime.utc(2027, 1, 29);
+    final old = DateTime.utc(2027, 1, 28);
+    final repository = FakeDailyHabitRepository([
+      DailyHabit(name: '架空の習慣', startsOn: first, checks: {old: true}),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: FakeCumulativeGoalRepository(),
+        habitRepository: repository,
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        today: () => today,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('架空の習慣'));
+    await tester.pumpAndSettle();
+    expect(calendarDay(tester, today, '今日、未記録、追加'), findsOneWidget);
+    expect(
+      calendarDay(tester, DateTime.utc(2027, 2, 6), '対象外、入力不可'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byTooltip('前の月'));
+    await tester.pumpAndSettle();
+    final oldCell = calendarDay(tester, old, '実施、入力不可');
+    expect(tester.widget<Semantics>(oldCell).properties.onTap, isNull);
+    await tester.tap(calendarDay(tester, lastEditable, '未記録、追加'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ListTile, '実施'));
+    await tester.pumpAndSettle();
+    expect(calendarDay(tester, lastEditable, '実施、編集'), findsOneWidget);
   });
 }
 

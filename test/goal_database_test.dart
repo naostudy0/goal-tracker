@@ -10,6 +10,36 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'support/schema_fixture.dart';
 
 void main() {
+  test('orders contribution history by day and then descending ID', () async {
+    final database = GoalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = DriftCumulativeGoalRepository(database);
+    final older = DateTime.utc(2027, 1, 1);
+    final newer = DateTime.utc(2027, 1, 2);
+    final goalId = await repository.create(
+      CumulativeGoal(name: 'テスト用の目標', target: 100, startsOn: older),
+    );
+
+    for (final (day, count) in [(newer, 20), (older, 10), (newer, 30)]) {
+      await repository.saveContribution(
+        goalId: goalId,
+        count: count,
+        today: newer,
+        day: day,
+      );
+    }
+
+    final history = await repository.loadHistory(goalId);
+    expect(history.map((entry) => entry.contribution.day), [
+      newer,
+      newer,
+      older,
+    ]);
+    expect(history.map((entry) => entry.contribution.count), [30, 20, 10]);
+    expect(history[0].id, greaterThan(history[1].id));
+    expect(history[2].id, greaterThan(history[1].id));
+  });
+
   test(
     'edits and deletes only the selected contribution for its own goal',
     () async {

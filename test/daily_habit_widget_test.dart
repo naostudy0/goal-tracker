@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
+import 'support/fake_manual_goal_repository.dart';
 
 void main() {
   final first = DateTime.utc(2027, 1, 1);
@@ -16,6 +17,7 @@ void main() {
       GoalTrackerApp(
         repository: FakeCumulativeGoalRepository(),
         habitRepository: repository,
+        manualRepository: FakeManualGoalRepository(),
         today: () => first,
       ),
     );
@@ -46,6 +48,7 @@ void main() {
       GoalTrackerApp(
         repository: FakeCumulativeGoalRepository(),
         habitRepository: repository,
+        manualRepository: FakeManualGoalRepository(),
         today: () => third,
       ),
     );

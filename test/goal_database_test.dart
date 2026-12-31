@@ -192,6 +192,8 @@ void main() {
               count: 25,
             ),
           );
+      await first.customStatement('DROP TABLE manual_activities');
+      await first.customStatement('DROP TABLE manual_goals');
       await first.customStatement('DROP TABLE daily_habit_checks');
       await first.customStatement('DROP TABLE daily_habits');
       await first.customStatement('DROP TABLE goal_revisions');

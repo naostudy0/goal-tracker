@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
+import 'support/fake_manual_goal_repository.dart';
 
 void main() {
   for (final resume in [false, true]) {
@@ -22,6 +23,7 @@ void main() {
         await tester.pumpWidget(
           GoalTrackerApp(
             habitRepository: FakeDailyHabitRepository(),
+            manualRepository: FakeManualGoalRepository(),
             repository: repository,
             today: () => now,
           ),
@@ -68,6 +70,7 @@ void main() {
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
         repository: repository,
         today: () => today,
       ),
@@ -107,6 +110,7 @@ void main() {
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
         repository: FakeCumulativeGoalRepository(),
         today: () => DateTime(2027, 1, 1),
       ),
@@ -153,6 +157,7 @@ void main() {
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
         repository: repository,
         today: () => day,
       ),
@@ -202,6 +207,7 @@ void main() {
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
         repository: repository,
         today: () => DateTime(2027, 1, 3),
       ),
@@ -228,6 +234,7 @@ void main() {
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
         repository: repository,
         today: () => now,
       ),
@@ -267,6 +274,7 @@ void main() {
       await tester.pumpWidget(
         GoalTrackerApp(
           habitRepository: FakeDailyHabitRepository(),
+          manualRepository: FakeManualGoalRepository(),
           repository: repository,
           today: () => DateTime(2027, 1, 4),
         ),

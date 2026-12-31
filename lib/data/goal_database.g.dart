@@ -1565,6 +1565,784 @@ class DailyHabitChecksCompanion extends UpdateCompanion<StoredDailyHabitCheck> {
   }
 }
 
+class $ManualGoalsTable extends ManualGoals
+    with TableInfo<$ManualGoalsTable, StoredManualGoal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ManualGoalsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startsOnMeta = const VerificationMeta(
+    'startsOn',
+  );
+  @override
+  late final GeneratedColumn<String> startsOn = GeneratedColumn<String>(
+    'starts_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endsOnMeta = const VerificationMeta('endsOn');
+  @override
+  late final GeneratedColumn<String> endsOn = GeneratedColumn<String>(
+    'ends_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _achievedOnMeta = const VerificationMeta(
+    'achievedOn',
+  );
+  @override
+  late final GeneratedColumn<String> achievedOn = GeneratedColumn<String>(
+    'achieved_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    startsOn,
+    endsOn,
+    achievedOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'manual_goals';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredManualGoal> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('starts_on')) {
+      context.handle(
+        _startsOnMeta,
+        startsOn.isAcceptableOrUnknown(data['starts_on']!, _startsOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startsOnMeta);
+    }
+    if (data.containsKey('ends_on')) {
+      context.handle(
+        _endsOnMeta,
+        endsOn.isAcceptableOrUnknown(data['ends_on']!, _endsOnMeta),
+      );
+    }
+    if (data.containsKey('achieved_on')) {
+      context.handle(
+        _achievedOnMeta,
+        achievedOn.isAcceptableOrUnknown(data['achieved_on']!, _achievedOnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredManualGoal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredManualGoal(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      startsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}starts_on'],
+      )!,
+      endsOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}ends_on'],
+      ),
+      achievedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}achieved_on'],
+      ),
+    );
+  }
+
+  @override
+  $ManualGoalsTable createAlias(String alias) {
+    return $ManualGoalsTable(attachedDatabase, alias);
+  }
+}
+
+class StoredManualGoal extends DataClass
+    implements Insertable<StoredManualGoal> {
+  final int id;
+  final String name;
+  final String startsOn;
+  final String? endsOn;
+  final String? achievedOn;
+  const StoredManualGoal({
+    required this.id,
+    required this.name,
+    required this.startsOn,
+    this.endsOn,
+    this.achievedOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['starts_on'] = Variable<String>(startsOn);
+    if (!nullToAbsent || endsOn != null) {
+      map['ends_on'] = Variable<String>(endsOn);
+    }
+    if (!nullToAbsent || achievedOn != null) {
+      map['achieved_on'] = Variable<String>(achievedOn);
+    }
+    return map;
+  }
+
+  ManualGoalsCompanion toCompanion(bool nullToAbsent) {
+    return ManualGoalsCompanion(
+      id: Value(id),
+      name: Value(name),
+      startsOn: Value(startsOn),
+      endsOn: endsOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endsOn),
+      achievedOn: achievedOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(achievedOn),
+    );
+  }
+
+  factory StoredManualGoal.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredManualGoal(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      startsOn: serializer.fromJson<String>(json['startsOn']),
+      endsOn: serializer.fromJson<String?>(json['endsOn']),
+      achievedOn: serializer.fromJson<String?>(json['achievedOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'startsOn': serializer.toJson<String>(startsOn),
+      'endsOn': serializer.toJson<String?>(endsOn),
+      'achievedOn': serializer.toJson<String?>(achievedOn),
+    };
+  }
+
+  StoredManualGoal copyWith({
+    int? id,
+    String? name,
+    String? startsOn,
+    Value<String?> endsOn = const Value.absent(),
+    Value<String?> achievedOn = const Value.absent(),
+  }) => StoredManualGoal(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    startsOn: startsOn ?? this.startsOn,
+    endsOn: endsOn.present ? endsOn.value : this.endsOn,
+    achievedOn: achievedOn.present ? achievedOn.value : this.achievedOn,
+  );
+  StoredManualGoal copyWithCompanion(ManualGoalsCompanion data) {
+    return StoredManualGoal(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      startsOn: data.startsOn.present ? data.startsOn.value : this.startsOn,
+      endsOn: data.endsOn.present ? data.endsOn.value : this.endsOn,
+      achievedOn: data.achievedOn.present
+          ? data.achievedOn.value
+          : this.achievedOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredManualGoal(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('endsOn: $endsOn, ')
+          ..write('achievedOn: $achievedOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, startsOn, endsOn, achievedOn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredManualGoal &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.startsOn == this.startsOn &&
+          other.endsOn == this.endsOn &&
+          other.achievedOn == this.achievedOn);
+}
+
+class ManualGoalsCompanion extends UpdateCompanion<StoredManualGoal> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String> startsOn;
+  final Value<String?> endsOn;
+  final Value<String?> achievedOn;
+  const ManualGoalsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.startsOn = const Value.absent(),
+    this.endsOn = const Value.absent(),
+    this.achievedOn = const Value.absent(),
+  });
+  ManualGoalsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required String startsOn,
+    this.endsOn = const Value.absent(),
+    this.achievedOn = const Value.absent(),
+  }) : name = Value(name),
+       startsOn = Value(startsOn);
+  static Insertable<StoredManualGoal> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? startsOn,
+    Expression<String>? endsOn,
+    Expression<String>? achievedOn,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (startsOn != null) 'starts_on': startsOn,
+      if (endsOn != null) 'ends_on': endsOn,
+      if (achievedOn != null) 'achieved_on': achievedOn,
+    });
+  }
+
+  ManualGoalsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String>? startsOn,
+    Value<String?>? endsOn,
+    Value<String?>? achievedOn,
+  }) {
+    return ManualGoalsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      startsOn: startsOn ?? this.startsOn,
+      endsOn: endsOn ?? this.endsOn,
+      achievedOn: achievedOn ?? this.achievedOn,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (startsOn.present) {
+      map['starts_on'] = Variable<String>(startsOn.value);
+    }
+    if (endsOn.present) {
+      map['ends_on'] = Variable<String>(endsOn.value);
+    }
+    if (achievedOn.present) {
+      map['achieved_on'] = Variable<String>(achievedOn.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ManualGoalsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('startsOn: $startsOn, ')
+          ..write('endsOn: $endsOn, ')
+          ..write('achievedOn: $achievedOn')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ManualActivitiesTable extends ManualActivities
+    with TableInfo<$ManualActivitiesTable, StoredManualActivity> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ManualActivitiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES manual_goals (id)',
+    ),
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _studyMinutesMeta = const VerificationMeta(
+    'studyMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> studyMinutes = GeneratedColumn<int>(
+    'study_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _conversationMinutesMeta =
+      const VerificationMeta('conversationMinutes');
+  @override
+  late final GeneratedColumn<int> conversationMinutes = GeneratedColumn<int>(
+    'conversation_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reflectionMeta = const VerificationMeta(
+    'reflection',
+  );
+  @override
+  late final GeneratedColumn<String> reflection = GeneratedColumn<String>(
+    'reflection',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    goalId,
+    day,
+    studyMinutes,
+    conversationMinutes,
+    reflection,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'manual_activities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredManualActivity> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('study_minutes')) {
+      context.handle(
+        _studyMinutesMeta,
+        studyMinutes.isAcceptableOrUnknown(
+          data['study_minutes']!,
+          _studyMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('conversation_minutes')) {
+      context.handle(
+        _conversationMinutesMeta,
+        conversationMinutes.isAcceptableOrUnknown(
+          data['conversation_minutes']!,
+          _conversationMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reflection')) {
+      context.handle(
+        _reflectionMeta,
+        reflection.isAcceptableOrUnknown(data['reflection']!, _reflectionMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  StoredManualActivity map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredManualActivity(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      studyMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}study_minutes'],
+      ),
+      conversationMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}conversation_minutes'],
+      ),
+      reflection: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reflection'],
+      ),
+    );
+  }
+
+  @override
+  $ManualActivitiesTable createAlias(String alias) {
+    return $ManualActivitiesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredManualActivity extends DataClass
+    implements Insertable<StoredManualActivity> {
+  final int id;
+  final int goalId;
+  final String day;
+  final int? studyMinutes;
+  final int? conversationMinutes;
+  final String? reflection;
+  const StoredManualActivity({
+    required this.id,
+    required this.goalId,
+    required this.day,
+    this.studyMinutes,
+    this.conversationMinutes,
+    this.reflection,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['goal_id'] = Variable<int>(goalId);
+    map['day'] = Variable<String>(day);
+    if (!nullToAbsent || studyMinutes != null) {
+      map['study_minutes'] = Variable<int>(studyMinutes);
+    }
+    if (!nullToAbsent || conversationMinutes != null) {
+      map['conversation_minutes'] = Variable<int>(conversationMinutes);
+    }
+    if (!nullToAbsent || reflection != null) {
+      map['reflection'] = Variable<String>(reflection);
+    }
+    return map;
+  }
+
+  ManualActivitiesCompanion toCompanion(bool nullToAbsent) {
+    return ManualActivitiesCompanion(
+      id: Value(id),
+      goalId: Value(goalId),
+      day: Value(day),
+      studyMinutes: studyMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(studyMinutes),
+      conversationMinutes: conversationMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(conversationMinutes),
+      reflection: reflection == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reflection),
+    );
+  }
+
+  factory StoredManualActivity.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredManualActivity(
+      id: serializer.fromJson<int>(json['id']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      day: serializer.fromJson<String>(json['day']),
+      studyMinutes: serializer.fromJson<int?>(json['studyMinutes']),
+      conversationMinutes: serializer.fromJson<int?>(
+        json['conversationMinutes'],
+      ),
+      reflection: serializer.fromJson<String?>(json['reflection']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'goalId': serializer.toJson<int>(goalId),
+      'day': serializer.toJson<String>(day),
+      'studyMinutes': serializer.toJson<int?>(studyMinutes),
+      'conversationMinutes': serializer.toJson<int?>(conversationMinutes),
+      'reflection': serializer.toJson<String?>(reflection),
+    };
+  }
+
+  StoredManualActivity copyWith({
+    int? id,
+    int? goalId,
+    String? day,
+    Value<int?> studyMinutes = const Value.absent(),
+    Value<int?> conversationMinutes = const Value.absent(),
+    Value<String?> reflection = const Value.absent(),
+  }) => StoredManualActivity(
+    id: id ?? this.id,
+    goalId: goalId ?? this.goalId,
+    day: day ?? this.day,
+    studyMinutes: studyMinutes.present ? studyMinutes.value : this.studyMinutes,
+    conversationMinutes: conversationMinutes.present
+        ? conversationMinutes.value
+        : this.conversationMinutes,
+    reflection: reflection.present ? reflection.value : this.reflection,
+  );
+  StoredManualActivity copyWithCompanion(ManualActivitiesCompanion data) {
+    return StoredManualActivity(
+      id: data.id.present ? data.id.value : this.id,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      day: data.day.present ? data.day.value : this.day,
+      studyMinutes: data.studyMinutes.present
+          ? data.studyMinutes.value
+          : this.studyMinutes,
+      conversationMinutes: data.conversationMinutes.present
+          ? data.conversationMinutes.value
+          : this.conversationMinutes,
+      reflection: data.reflection.present
+          ? data.reflection.value
+          : this.reflection,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredManualActivity(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('studyMinutes: $studyMinutes, ')
+          ..write('conversationMinutes: $conversationMinutes, ')
+          ..write('reflection: $reflection')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    goalId,
+    day,
+    studyMinutes,
+    conversationMinutes,
+    reflection,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredManualActivity &&
+          other.id == this.id &&
+          other.goalId == this.goalId &&
+          other.day == this.day &&
+          other.studyMinutes == this.studyMinutes &&
+          other.conversationMinutes == this.conversationMinutes &&
+          other.reflection == this.reflection);
+}
+
+class ManualActivitiesCompanion extends UpdateCompanion<StoredManualActivity> {
+  final Value<int> id;
+  final Value<int> goalId;
+  final Value<String> day;
+  final Value<int?> studyMinutes;
+  final Value<int?> conversationMinutes;
+  final Value<String?> reflection;
+  const ManualActivitiesCompanion({
+    this.id = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.studyMinutes = const Value.absent(),
+    this.conversationMinutes = const Value.absent(),
+    this.reflection = const Value.absent(),
+  });
+  ManualActivitiesCompanion.insert({
+    this.id = const Value.absent(),
+    required int goalId,
+    required String day,
+    this.studyMinutes = const Value.absent(),
+    this.conversationMinutes = const Value.absent(),
+    this.reflection = const Value.absent(),
+  }) : goalId = Value(goalId),
+       day = Value(day);
+  static Insertable<StoredManualActivity> custom({
+    Expression<int>? id,
+    Expression<int>? goalId,
+    Expression<String>? day,
+    Expression<int>? studyMinutes,
+    Expression<int>? conversationMinutes,
+    Expression<String>? reflection,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (goalId != null) 'goal_id': goalId,
+      if (day != null) 'day': day,
+      if (studyMinutes != null) 'study_minutes': studyMinutes,
+      if (conversationMinutes != null)
+        'conversation_minutes': conversationMinutes,
+      if (reflection != null) 'reflection': reflection,
+    });
+  }
+
+  ManualActivitiesCompanion copyWith({
+    Value<int>? id,
+    Value<int>? goalId,
+    Value<String>? day,
+    Value<int?>? studyMinutes,
+    Value<int?>? conversationMinutes,
+    Value<String?>? reflection,
+  }) {
+    return ManualActivitiesCompanion(
+      id: id ?? this.id,
+      goalId: goalId ?? this.goalId,
+      day: day ?? this.day,
+      studyMinutes: studyMinutes ?? this.studyMinutes,
+      conversationMinutes: conversationMinutes ?? this.conversationMinutes,
+      reflection: reflection ?? this.reflection,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (studyMinutes.present) {
+      map['study_minutes'] = Variable<int>(studyMinutes.value);
+    }
+    if (conversationMinutes.present) {
+      map['conversation_minutes'] = Variable<int>(conversationMinutes.value);
+    }
+    if (reflection.present) {
+      map['reflection'] = Variable<String>(reflection.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ManualActivitiesCompanion(')
+          ..write('id: $id, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('studyMinutes: $studyMinutes, ')
+          ..write('conversationMinutes: $conversationMinutes, ')
+          ..write('reflection: $reflection')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$GoalDatabase extends GeneratedDatabase {
   _$GoalDatabase(QueryExecutor e) : super(e);
   $GoalDatabaseManager get managers => $GoalDatabaseManager(this);
@@ -1573,6 +2351,10 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
   late final $GoalRevisionsTable goalRevisions = $GoalRevisionsTable(this);
   late final $DailyHabitsTable dailyHabits = $DailyHabitsTable(this);
   late final $DailyHabitChecksTable dailyHabitChecks = $DailyHabitChecksTable(
+    this,
+  );
+  late final $ManualGoalsTable manualGoals = $ManualGoalsTable(this);
+  late final $ManualActivitiesTable manualActivities = $ManualActivitiesTable(
     this,
   );
   @override
@@ -1585,6 +2367,8 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
     goalRevisions,
     dailyHabits,
     dailyHabitChecks,
+    manualGoals,
+    manualActivities,
   ];
 }
 
@@ -3171,6 +3955,657 @@ typedef $$DailyHabitChecksTableProcessedTableManager =
       StoredDailyHabitCheck,
       PrefetchHooks Function({bool habitId})
     >;
+typedef $$ManualGoalsTableCreateCompanionBuilder =
+    ManualGoalsCompanion Function({
+      Value<int> id,
+      required String name,
+      required String startsOn,
+      Value<String?> endsOn,
+      Value<String?> achievedOn,
+    });
+typedef $$ManualGoalsTableUpdateCompanionBuilder =
+    ManualGoalsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String> startsOn,
+      Value<String?> endsOn,
+      Value<String?> achievedOn,
+    });
+
+final class $$ManualGoalsTableReferences
+    extends
+        BaseReferences<_$GoalDatabase, $ManualGoalsTable, StoredManualGoal> {
+  $$ManualGoalsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ManualActivitiesTable, List<StoredManualActivity>>
+  _manualActivitiesRefsTable(_$GoalDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.manualActivities,
+        aliasName: 'manual_goals__id__manual_activities__goal_id',
+      );
+
+  $$ManualActivitiesTableProcessedTableManager get manualActivitiesRefs {
+    final manager = $$ManualActivitiesTableTableManager(
+      $_db,
+      $_db.manualActivities,
+    ).filter((f) => f.goalId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _manualActivitiesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ManualGoalsTableFilterComposer
+    extends Composer<_$GoalDatabase, $ManualGoalsTable> {
+  $$ManualGoalsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get achievedOn => $composableBuilder(
+    column: $table.achievedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> manualActivitiesRefs(
+    Expression<bool> Function($$ManualActivitiesTableFilterComposer f) f,
+  ) {
+    final $$ManualActivitiesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.manualActivities,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualActivitiesTableFilterComposer(
+            $db: $db,
+            $table: $db.manualActivities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ManualGoalsTableOrderingComposer
+    extends Composer<_$GoalDatabase, $ManualGoalsTable> {
+  $$ManualGoalsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startsOn => $composableBuilder(
+    column: $table.startsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endsOn => $composableBuilder(
+    column: $table.endsOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get achievedOn => $composableBuilder(
+    column: $table.achievedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ManualGoalsTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $ManualGoalsTable> {
+  $$ManualGoalsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get startsOn =>
+      $composableBuilder(column: $table.startsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get endsOn =>
+      $composableBuilder(column: $table.endsOn, builder: (column) => column);
+
+  GeneratedColumn<String> get achievedOn => $composableBuilder(
+    column: $table.achievedOn,
+    builder: (column) => column,
+  );
+
+  Expression<T> manualActivitiesRefs<T extends Object>(
+    Expression<T> Function($$ManualActivitiesTableAnnotationComposer a) f,
+  ) {
+    final $$ManualActivitiesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.manualActivities,
+      getReferencedColumn: (t) => t.goalId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualActivitiesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualActivities,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ManualGoalsTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $ManualGoalsTable,
+          StoredManualGoal,
+          $$ManualGoalsTableFilterComposer,
+          $$ManualGoalsTableOrderingComposer,
+          $$ManualGoalsTableAnnotationComposer,
+          $$ManualGoalsTableCreateCompanionBuilder,
+          $$ManualGoalsTableUpdateCompanionBuilder,
+          (StoredManualGoal, $$ManualGoalsTableReferences),
+          StoredManualGoal,
+          PrefetchHooks Function({bool manualActivitiesRefs})
+        > {
+  $$ManualGoalsTableTableManager(_$GoalDatabase db, $ManualGoalsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ManualGoalsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ManualGoalsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ManualGoalsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> startsOn = const Value.absent(),
+                Value<String?> endsOn = const Value.absent(),
+                Value<String?> achievedOn = const Value.absent(),
+              }) => ManualGoalsCompanion(
+                id: id,
+                name: name,
+                startsOn: startsOn,
+                endsOn: endsOn,
+                achievedOn: achievedOn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required String startsOn,
+                Value<String?> endsOn = const Value.absent(),
+                Value<String?> achievedOn = const Value.absent(),
+              }) => ManualGoalsCompanion.insert(
+                id: id,
+                name: name,
+                startsOn: startsOn,
+                endsOn: endsOn,
+                achievedOn: achievedOn,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ManualGoalsTable, StoredManualGoal>(table),
+                  $$ManualGoalsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({manualActivitiesRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (manualActivitiesRefs) db.manualActivities,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (manualActivitiesRefs)
+                    await $_getPrefetchedDataByColumns<
+                      StoredManualGoal,
+                      $ManualGoalsTable,
+                      StoredManualActivity,
+                      $ManualActivitiesTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ManualGoalsTableReferences
+                          ._manualActivitiesRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ManualGoalsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).manualActivitiesRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'goal_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ManualGoalsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $ManualGoalsTable,
+      StoredManualGoal,
+      $$ManualGoalsTableFilterComposer,
+      $$ManualGoalsTableOrderingComposer,
+      $$ManualGoalsTableAnnotationComposer,
+      $$ManualGoalsTableCreateCompanionBuilder,
+      $$ManualGoalsTableUpdateCompanionBuilder,
+      (StoredManualGoal, $$ManualGoalsTableReferences),
+      StoredManualGoal,
+      PrefetchHooks Function({bool manualActivitiesRefs})
+    >;
+typedef $$ManualActivitiesTableCreateCompanionBuilder =
+    ManualActivitiesCompanion Function({
+      Value<int> id,
+      required int goalId,
+      required String day,
+      Value<int?> studyMinutes,
+      Value<int?> conversationMinutes,
+      Value<String?> reflection,
+    });
+typedef $$ManualActivitiesTableUpdateCompanionBuilder =
+    ManualActivitiesCompanion Function({
+      Value<int> id,
+      Value<int> goalId,
+      Value<String> day,
+      Value<int?> studyMinutes,
+      Value<int?> conversationMinutes,
+      Value<String?> reflection,
+    });
+
+final class $$ManualActivitiesTableReferences
+    extends
+        BaseReferences<
+          _$GoalDatabase,
+          $ManualActivitiesTable,
+          StoredManualActivity
+        > {
+  $$ManualActivitiesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ManualGoalsTable _goalIdTable(_$GoalDatabase db) => db.manualGoals
+      .createAlias('manual_activities__goal_id__manual_goals__id');
+
+  $$ManualGoalsTableProcessedTableManager get goalId {
+    final $_column = $_itemColumn<int>('goal_id')!;
+
+    final manager = $$ManualGoalsTableTableManager(
+      $_db,
+      $_db.manualGoals,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_goalIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ManualActivitiesTableFilterComposer
+    extends Composer<_$GoalDatabase, $ManualActivitiesTable> {
+  $$ManualActivitiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get studyMinutes => $composableBuilder(
+    column: $table.studyMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get conversationMinutes => $composableBuilder(
+    column: $table.conversationMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reflection => $composableBuilder(
+    column: $table.reflection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ManualGoalsTableFilterComposer get goalId {
+    final $$ManualGoalsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.manualGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualGoalsTableFilterComposer(
+            $db: $db,
+            $table: $db.manualGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ManualActivitiesTableOrderingComposer
+    extends Composer<_$GoalDatabase, $ManualActivitiesTable> {
+  $$ManualActivitiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get studyMinutes => $composableBuilder(
+    column: $table.studyMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get conversationMinutes => $composableBuilder(
+    column: $table.conversationMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reflection => $composableBuilder(
+    column: $table.reflection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ManualGoalsTableOrderingComposer get goalId {
+    final $$ManualGoalsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.manualGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualGoalsTableOrderingComposer(
+            $db: $db,
+            $table: $db.manualGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ManualActivitiesTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $ManualActivitiesTable> {
+  $$ManualActivitiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get studyMinutes => $composableBuilder(
+    column: $table.studyMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get conversationMinutes => $composableBuilder(
+    column: $table.conversationMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reflection => $composableBuilder(
+    column: $table.reflection,
+    builder: (column) => column,
+  );
+
+  $$ManualGoalsTableAnnotationComposer get goalId {
+    final $$ManualGoalsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.goalId,
+      referencedTable: $db.manualGoals,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ManualGoalsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.manualGoals,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ManualActivitiesTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $ManualActivitiesTable,
+          StoredManualActivity,
+          $$ManualActivitiesTableFilterComposer,
+          $$ManualActivitiesTableOrderingComposer,
+          $$ManualActivitiesTableAnnotationComposer,
+          $$ManualActivitiesTableCreateCompanionBuilder,
+          $$ManualActivitiesTableUpdateCompanionBuilder,
+          (StoredManualActivity, $$ManualActivitiesTableReferences),
+          StoredManualActivity,
+          PrefetchHooks Function({bool goalId})
+        > {
+  $$ManualActivitiesTableTableManager(
+    _$GoalDatabase db,
+    $ManualActivitiesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ManualActivitiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ManualActivitiesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ManualActivitiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int?> studyMinutes = const Value.absent(),
+                Value<int?> conversationMinutes = const Value.absent(),
+                Value<String?> reflection = const Value.absent(),
+              }) => ManualActivitiesCompanion(
+                id: id,
+                goalId: goalId,
+                day: day,
+                studyMinutes: studyMinutes,
+                conversationMinutes: conversationMinutes,
+                reflection: reflection,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required int goalId,
+                required String day,
+                Value<int?> studyMinutes = const Value.absent(),
+                Value<int?> conversationMinutes = const Value.absent(),
+                Value<String?> reflection = const Value.absent(),
+              }) => ManualActivitiesCompanion.insert(
+                id: id,
+                goalId: goalId,
+                day: day,
+                studyMinutes: studyMinutes,
+                conversationMinutes: conversationMinutes,
+                reflection: reflection,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ManualActivitiesTable, StoredManualActivity>(
+                    table,
+                  ),
+                  $$ManualActivitiesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({goalId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (goalId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.goalId,
+                        referencedTable: $$ManualActivitiesTableReferences
+                            ._goalIdTable(db),
+                        referencedColumn: $$ManualActivitiesTableReferences
+                            ._goalIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ManualActivitiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $ManualActivitiesTable,
+      StoredManualActivity,
+      $$ManualActivitiesTableFilterComposer,
+      $$ManualActivitiesTableOrderingComposer,
+      $$ManualActivitiesTableAnnotationComposer,
+      $$ManualActivitiesTableCreateCompanionBuilder,
+      $$ManualActivitiesTableUpdateCompanionBuilder,
+      (StoredManualActivity, $$ManualActivitiesTableReferences),
+      StoredManualActivity,
+      PrefetchHooks Function({bool goalId})
+    >;
 
 class $GoalDatabaseManager {
   final _$GoalDatabase _db;
@@ -3185,4 +4620,8 @@ class $GoalDatabaseManager {
       $$DailyHabitsTableTableManager(_db, _db.dailyHabits);
   $$DailyHabitChecksTableTableManager get dailyHabitChecks =>
       $$DailyHabitChecksTableTableManager(_db, _db.dailyHabitChecks);
+  $$ManualGoalsTableTableManager get manualGoals =>
+      $$ManualGoalsTableTableManager(_db, _db.manualGoals);
+  $$ManualActivitiesTableTableManager get manualActivities =>
+      $$ManualActivitiesTableTableManager(_db, _db.manualActivities);
 }

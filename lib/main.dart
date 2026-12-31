@@ -2,6 +2,7 @@ import 'package:drift_flutter/drift_flutter.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app/goal_tracker_app.dart';
+import 'data/daily_habit_repository.dart';
 import 'data/goal_database.dart';
 
 void main() {
@@ -10,6 +11,7 @@ void main() {
   runApp(
     GoalTrackerApp(
       repository: DriftCumulativeGoalRepository(database),
+      habitRepository: DriftDailyHabitRepository(database),
       today: DateTime.now,
     ),
   );

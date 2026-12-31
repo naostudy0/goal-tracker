@@ -34,18 +34,42 @@ class GoalRevisions extends Table {
   TextColumn get endsOn => text().nullable()();
 }
 
-@DriftDatabase(tables: [Goals, Contributions, GoalRevisions])
+@DataClassName('StoredDailyHabit')
+class DailyHabits extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get startsOn => text()();
+  TextColumn get endsOn => text().nullable()();
+}
+
+@DataClassName('StoredDailyHabitCheck')
+class DailyHabitChecks extends Table {
+  IntColumn get habitId => integer().references(DailyHabits, #id)();
+  TextColumn get day => text()();
+  BoolColumn get performed => boolean()();
+
+  @override
+  Set<Column> get primaryKey => {habitId, day};
+}
+
+@DriftDatabase(
+  tables: [Goals, Contributions, GoalRevisions, DailyHabits, DailyHabitChecks],
+)
 class GoalDatabase extends _$GoalDatabase {
   GoalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onUpgrade: (migrator, from, to) async {
+    onUpgrade: (migrator, from, to) => transaction(() async {
       if (from < 2) await migrator.createTable(goalRevisions);
-    },
+      if (from < 3) {
+        await migrator.createTable(dailyHabits);
+        await migrator.createTable(dailyHabitChecks);
+      }
+    }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
 }
@@ -96,6 +120,10 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
           _database.goals,
         )..limit(1)).getSingleOrNull();
         if (existing != null) return false;
+        final habit = await (_database.select(
+          _database.dailyHabits,
+        )..limit(1)).getSingleOrNull();
+        if (habit != null) return false;
         await _insertGoal(goal);
         return true;
       });

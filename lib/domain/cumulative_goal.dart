@@ -1,3 +1,7 @@
+import 'calendar_day.dart';
+
+export 'calendar_day.dart' show calendarDay;
+
 /// A dated contribution to a cumulative goal.
 final class Contribution {
   Contribution({required DateTime day, required this.count})
@@ -261,7 +265,3 @@ final class CumulativeProgress {
   final double ratio;
   final int? dailyPace;
 }
-
-/// Represent a calendar date without applying a time-zone conversion.
-DateTime calendarDay(DateTime value) =>
-    DateTime.utc(value.year, value.month, value.day);

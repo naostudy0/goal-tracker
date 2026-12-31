@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fake_cumulative_goal_repository.dart';
 import 'support/fake_daily_habit_repository.dart';
 import 'support/fake_manual_goal_repository.dart';
+import 'support/fake_latest_value_repository.dart';
 
 void main() {
   for (final resume in [false, true]) {
@@ -24,6 +25,7 @@ void main() {
           GoalTrackerApp(
             habitRepository: FakeDailyHabitRepository(),
             manualRepository: FakeManualGoalRepository(),
+            latestRepository: FakeLatestValueRepository(),
             repository: repository,
             today: () => now,
           ),
@@ -71,6 +73,7 @@ void main() {
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
         repository: repository,
         today: () => today,
       ),
@@ -111,6 +114,7 @@ void main() {
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
         repository: FakeCumulativeGoalRepository(),
         today: () => DateTime(2027, 1, 1),
       ),
@@ -158,6 +162,7 @@ void main() {
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
         repository: repository,
         today: () => day,
       ),
@@ -208,6 +213,7 @@ void main() {
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
         repository: repository,
         today: () => DateTime(2027, 1, 3),
       ),
@@ -235,6 +241,7 @@ void main() {
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
         repository: repository,
         today: () => now,
       ),
@@ -275,6 +282,7 @@ void main() {
         GoalTrackerApp(
           habitRepository: FakeDailyHabitRepository(),
           manualRepository: FakeManualGoalRepository(),
+          latestRepository: FakeLatestValueRepository(),
           repository: repository,
           today: () => DateTime(2027, 1, 4),
         ),

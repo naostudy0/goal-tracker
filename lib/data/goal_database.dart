@@ -71,6 +71,26 @@ class ManualActivities extends Table {
   TextColumn get reflection => text().nullable()();
 }
 
+@DataClassName('StoredLatestValueGoal')
+class LatestValueGoals extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text()();
+  TextColumn get unit => text()();
+  IntColumn get target => integer()();
+  BoolColumn get atMost => boolean()();
+  TextColumn get startsOn => text()();
+  TextColumn get endsOn => text().nullable()();
+}
+
+@DataClassName('StoredMeasurement')
+class Measurements extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get goalId => integer().references(LatestValueGoals, #id)();
+  TextColumn get day => text()();
+  IntColumn get recordedAtMicros => integer()();
+  IntColumn get value => integer()();
+}
+
 @DriftDatabase(
   tables: [
     Goals,
@@ -80,13 +100,15 @@ class ManualActivities extends Table {
     DailyHabitChecks,
     ManualGoals,
     ManualActivities,
+    LatestValueGoals,
+    Measurements,
   ],
 )
 class GoalDatabase extends _$GoalDatabase {
   GoalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -100,6 +122,10 @@ class GoalDatabase extends _$GoalDatabase {
         await migrator.createTable(manualGoals);
         await migrator.createTable(manualActivities);
       }
+      if (from < 5) {
+        await migrator.createTable(latestValueGoals);
+        await migrator.createTable(measurements);
+      }
     }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
@@ -109,6 +135,7 @@ class GoalDatabase extends _$GoalDatabase {
       goals,
       dailyHabits,
       manualGoals,
+      latestValueGoals,
     ]) {
       final query = selectOnly(table)
         ..addColumns([const Constant(1)])

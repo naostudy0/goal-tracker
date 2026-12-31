@@ -8,6 +8,8 @@ import 'package:goal_tracker/data/manual_goal_repository.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:goal_tracker/domain/manual_goal.dart';
 
+import 'support/schema_fixture.dart';
+
 void main() {
   test(
     'migrates habits and persists manual activities and achievement separately',
@@ -27,9 +29,7 @@ void main() {
           today: today,
           performed: true,
         );
-        await old.customStatement('DROP TABLE manual_activities');
-        await old.customStatement('DROP TABLE manual_goals');
-        await old.customStatement('PRAGMA user_version = 3');
+        await setFixtureSchemaVersion(old, 3);
       } finally {
         await old.close();
       }

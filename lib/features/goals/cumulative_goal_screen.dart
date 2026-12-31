@@ -7,10 +7,12 @@ import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
 import '../../domain/daily_habit_repository.dart';
 import '../../domain/manual_goal_repository.dart';
+import '../../domain/latest_value_repository.dart';
 import '../backup/cumulative_backup_screen.dart';
 import '../habits/daily_habit_form.dart';
 import '../habits/daily_habit_views.dart';
 import '../manual/manual_goal_screen.dart';
+import '../latest/latest_value_screen.dart';
 import 'contribution_editor.dart';
 import 'cumulative_history_screen.dart';
 import 'cumulative_remaining_chart.dart';
@@ -21,6 +23,7 @@ class CumulativeGoalScreen extends StatefulWidget {
     required this.repository,
     required this.habitRepository,
     required this.manualRepository,
+    required this.latestRepository,
     required this.today,
     required this.backupFiles,
   });
@@ -28,6 +31,7 @@ class CumulativeGoalScreen extends StatefulWidget {
   final CumulativeGoalRepository repository;
   final DailyHabitRepository habitRepository;
   final ManualGoalRepository manualRepository;
+  final LatestValueRepository latestRepository;
   final DateTime Function() today;
   final BackupFiles backupFiles;
 
@@ -43,12 +47,18 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   final _savingHabits = <int>{};
 
   Future<
-    (List<SavedCumulativeGoal>, List<SavedDailyHabit>, List<SavedManualGoal>)
+    (
+      List<SavedCumulativeGoal>,
+      List<SavedDailyHabit>,
+      List<SavedManualGoal>,
+      List<SavedLatestValueGoal>,
+    )
   >
   _loadGoals() => (
     widget.repository.loadAll(),
     widget.habitRepository.loadAll(),
     widget.manualRepository.loadAll(),
+    widget.latestRepository.loadAll(),
   ).wait;
 
   @override
@@ -239,6 +249,43 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (mounted && saved == true) _reload();
   }
 
+  Future<void> _openLatestSetup() async {
+    final saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => LatestValueSetup(
+        repository: widget.latestRepository,
+        today: widget.today,
+      ),
+    );
+    if (mounted && saved == true) _reload();
+  }
+
+  Future<void> _openLatestHistory(SavedLatestValueGoal goal) async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LatestValueScreen(
+          goalId: goal.id,
+          repository: widget.latestRepository,
+          today: widget.today,
+          referenceDay: _referenceDay,
+        ),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  Future<void> _recordLatest(SavedLatestValueGoal goal) async {
+    final saved = await showMeasurement(
+      context,
+      saved: goal,
+      repository: widget.latestRepository,
+      today: widget.today,
+    );
+    if (mounted && saved == true) _reload();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
@@ -263,21 +310,29 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             if (snapshot.hasError) {
               return _message('目標を読み込めませんでした。', 'やり直す', _reload);
             }
-            final (goals, habits, manualGoals) = snapshot.data!;
-            if (goals.isEmpty && habits.isEmpty && manualGoals.isEmpty) {
+            final (goals, habits, manualGoals, latestGoals) = snapshot.data!;
+            if (goals.isEmpty &&
+                habits.isEmpty &&
+                manualGoals.isEmpty &&
+                latestGoals.isEmpty) {
               return _message(
                 '目標を作って、日々の取り組みを記録しましょう。',
                 '最初の目標を作る',
                 _openGoalForm,
                 secondary: Wrap(
                   spacing: 8,
-                  children: [_habitButton(), _manualButton()],
+                  children: [_habitButton(), _manualButton(), _latestButton()],
                 ),
               );
             }
             return ListView.separated(
               padding: const EdgeInsets.all(20),
-              itemCount: goals.length + habits.length + manualGoals.length + 1,
+              itemCount:
+                  goals.length +
+                  habits.length +
+                  manualGoals.length +
+                  latestGoals.length +
+                  1,
               separatorBuilder: (context, index) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
                 if (index == 0) {
@@ -293,11 +348,26 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                         ),
                         _habitButton(),
                         _manualButton(),
+                        _latestButton(),
                       ],
                     ),
                   );
                 }
 
+                if (index > goals.length + habits.length + manualGoals.length) {
+                  final latest =
+                      latestGoals[index -
+                          goals.length -
+                          habits.length -
+                          manualGoals.length -
+                          1];
+                  return LatestValueCard(
+                    goal: latest.goal,
+                    day: _referenceDay.value,
+                    onRecord: () => _recordLatest(latest),
+                    onHistory: () => _openLatestHistory(latest),
+                  );
+                }
                 if (index > goals.length + habits.length) {
                   final goal =
                       manualGoals[index - goals.length - habits.length - 1];
@@ -350,6 +420,12 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     onPressed: _openManualSetup,
     icon: const Icon(Icons.add),
     label: const Text('手動目標を追加'),
+  );
+
+  Widget _latestButton() => OutlinedButton.icon(
+    onPressed: _openLatestSetup,
+    icon: const Icon(Icons.add),
+    label: const Text('最新値目標を追加'),
   );
 
   Widget _message(

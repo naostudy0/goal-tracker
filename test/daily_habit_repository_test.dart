@@ -6,6 +6,8 @@ import 'package:goal_tracker/data/daily_habit_repository.dart';
 import 'package:goal_tracker/data/goal_database.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 
+import 'support/schema_fixture.dart';
+
 void main() {
   final start = DateTime.utc(2027, 1, 1);
   final deadline = DateTime.utc(2027, 1, 7);
@@ -30,11 +32,7 @@ void main() {
             contributions: [Contribution(day: start, count: 5)],
           ).revise(target: 50, endsOn: deadline, today: start),
         );
-        await old.customStatement('DROP TABLE manual_activities');
-        await old.customStatement('DROP TABLE manual_goals');
-        await old.customStatement('DROP TABLE daily_habit_checks');
-        await old.customStatement('DROP TABLE daily_habits');
-        await old.customStatement('PRAGMA user_version = 2');
+        await setFixtureSchemaVersion(old, 2);
       } finally {
         await old.close();
       }

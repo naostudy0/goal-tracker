@@ -5,6 +5,7 @@ import 'app/goal_tracker_app.dart';
 import 'data/daily_habit_repository.dart';
 import 'data/goal_database.dart';
 import 'data/manual_goal_repository.dart';
+import 'data/latest_value_repository.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +15,7 @@ void main() {
       repository: DriftCumulativeGoalRepository(database),
       habitRepository: DriftDailyHabitRepository(database),
       manualRepository: DriftManualGoalRepository(database),
+      latestRepository: DriftLatestValueRepository(database),
       today: DateTime.now,
     ),
   );

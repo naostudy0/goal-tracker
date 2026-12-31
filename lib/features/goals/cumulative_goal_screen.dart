@@ -108,6 +108,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
           repository: widget.repository,
           savedGoal: goal,
           today: widget.today,
+          referenceDay: _referenceDay,
         ),
       ),
     );
@@ -378,6 +379,7 @@ class _GoalCard extends StatelessWidget {
                 childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
                 children: [
                   CumulativeRemainingChart(
+                    key: const PageStorageKey('ideal-line-visibility'),
                     goal: goal,
                     referenceDay: referenceDay,
                   ),

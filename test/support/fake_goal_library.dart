@@ -5,7 +5,9 @@ class FakeGoalLibrary implements GoalLibrary {
   final List<GoalListEntry> entries;
 
   @override
-  Future<List<GoalListEntry>> loadAll() async => entries;
+  Future<List<GoalListEntry>> loadAll({GoalKind? kind}) async => kind == null
+      ? entries
+      : entries.where((entry) => entry.key.kind == kind).toList();
 
   @override
   Future<void> edit(

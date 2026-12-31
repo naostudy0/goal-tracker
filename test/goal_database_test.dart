@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
+import 'package:goal_tracker/data/daily_habit_repository.dart';
 import 'package:goal_tracker/data/goal_database.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 
@@ -151,6 +152,25 @@ void main() {
       expect(codec.encode(restored), codec.encode(archived));
     },
   );
+
+  test('refuses cumulative restore when only a daily habit exists', () async {
+    final database = GoalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final date = DateTime.utc(2027, 1, 1);
+    final habits = DriftDailyHabitRepository(database);
+    final cumulative = DriftCumulativeGoalRepository(database);
+    await habits.create(name: '架空の習慣', startsOn: date, endsOn: null);
+
+    expect(await cumulative.canRestoreIntoEmpty(), isFalse);
+    expect(
+      await cumulative.restoreIntoEmpty(
+        CumulativeGoal(name: '架空の累積目標', target: 100, startsOn: date),
+      ),
+      isFalse,
+    );
+    expect(await cumulative.loadAll(), isEmpty);
+    expect((await habits.loadAll()).single.habit.name, '架空の習慣');
+  });
 
   test('keeps existing version-one data and records for each goal', () async {
     final directory = await Directory.systemTemp.createTemp(

@@ -15,6 +15,7 @@ class GoalLibraryView extends StatelessWidget {
     required this.onChanged,
     required this.openDetail,
     required this.summary,
+    this.loadNotice,
   });
 
   final List<GoalListEntry> entries;
@@ -25,6 +26,7 @@ class GoalLibraryView extends StatelessWidget {
   final VoidCallback onChanged;
   final ValueChanged<GoalKey> openDetail;
   final String? Function(GoalListEntry) summary;
+  final Widget? loadNotice;
 
   @override
   Widget build(BuildContext context) {
@@ -33,27 +35,33 @@ class GoalLibraryView extends StatelessWidget {
     final day = calendarDay(today());
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: visible.isEmpty ? 2 : visible.length + 1,
+      itemCount: visible.isEmpty && loadNotice == null ? 2 : visible.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
-          return Row(
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              IconButton(
-                tooltip: '前年',
-                onPressed: () => changeYear(year - 1),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  '$year年',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              IconButton(
-                tooltip: '翌年',
-                onPressed: () => changeYear(year + 1),
-                icon: const Icon(Icons.chevron_right),
+              ?loadNotice,
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: '前年',
+                    onPressed: () => changeYear(year - 1),
+                    icon: const Icon(Icons.chevron_left),
+                  ),
+                  Expanded(
+                    child: Text(
+                      '$year年',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: '翌年',
+                    onPressed: () => changeYear(year + 1),
+                    icon: const Icon(Icons.chevron_right),
+                  ),
+                ],
               ),
             ],
           );

@@ -25,15 +25,22 @@ class CumulativeBackupScreen extends StatefulWidget {
 class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
   static const _codec = CumulativeBackupCodec();
   static const _jsonMimeType = 'application/json';
+  static const _restoreRequirement = '累積目標や毎日の習慣など、目標が1件もないときに復元できます。';
   late var _goals = _loadGoals();
   int? _selectedGoalId;
   bool _busy = false;
   String? _error;
 
-  Future<(List<SavedCumulativeGoal>, bool)> _loadGoals() => (
-    widget.repository.loadAll(),
-    widget.repository.canRestoreIntoEmpty(),
-  ).wait;
+  Future<(List<SavedCumulativeGoal>, bool?)> _loadGoals() async {
+    final goals = await widget.repository.loadAll();
+    if (goals.isNotEmpty) return (goals, false);
+
+    try {
+      return (goals, await widget.repository.canRestoreIntoEmpty());
+    } catch (_) {
+      return (goals, null);
+    }
+  }
 
   void _reload() {
     final pending = _loadGoals();
@@ -180,10 +187,14 @@ class _CumulativeBackupScreenState extends State<CumulativeBackupScreen> {
                       : () => _export(selected.goal),
                   child: const Text('バックアップを書き出す'),
                 ),
-                const Text('復元は目標がないときに利用できます。'),
-              ] else if (!canRestore) ...[
+                const Text(_restoreRequirement),
+              ] else if (canRestore != true) ...[
                 const Text('書き出せる累積目標がありません。'),
-                const Text('復元は目標がないときに利用できます。'),
+                const Text(_restoreRequirement),
+                if (canRestore == null) ...[
+                  const Text('復元できる状態か確認できませんでした。'),
+                  TextButton(onPressed: _reload, child: const Text('やり直す')),
+                ],
               ] else ...[
                 const Text('Goal Trackerのバックアップから目標と記録を復元できます。'),
                 const SizedBox(height: 12),

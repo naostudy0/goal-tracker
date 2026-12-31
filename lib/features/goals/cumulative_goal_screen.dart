@@ -33,6 +33,7 @@ typedef _GoalData = (
   List<SavedManualGoal>,
   List<SavedLatestValueGoal>,
   List<GoalListEntry>,
+  Set<GoalKind>,
 );
 
 class CumulativeGoalScreen extends StatefulWidget {
@@ -73,13 +74,56 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   int _tab = 0;
   late int _year = widget.today().year;
 
-  Future<_GoalData> _loadGoals() => (
-    widget.repository.loadAll(),
-    widget.habitRepository.loadAll(),
-    widget.manualRepository.loadAll(),
-    widget.latestRepository.loadAll(),
-    widget.library.loadAll(),
-  ).wait;
+  Future<_GoalData> _loadGoals() async {
+    final (goals, habits, manual, latest, (entries, unavailable)) = await (
+      _tryLoad(widget.repository.loadAll),
+      _tryLoad(widget.habitRepository.loadAll),
+      _tryLoad(widget.manualRepository.loadAll),
+      _tryLoad(widget.latestRepository.loadAll),
+      _loadCatalog(),
+    ).wait;
+    return (
+      goals ?? const [],
+      habits ?? const [],
+      manual ?? const [],
+      latest ?? const [],
+      entries,
+      {
+        ...unavailable,
+        if (goals == null) GoalKind.cumulative,
+        if (habits == null) GoalKind.habit,
+        if (manual == null) GoalKind.manual,
+        if (latest == null) GoalKind.latest,
+      },
+    );
+  }
+
+  Future<(List<GoalListEntry>, Set<GoalKind>)> _loadCatalog() async {
+    final entries = await _tryLoad(widget.library.loadAll);
+    if (entries != null) return (entries, const <GoalKind>{});
+
+    final byKind = await Future.wait([
+      for (final kind in GoalKind.values)
+        _tryLoad(() => widget.library.loadAll(kind: kind)),
+    ]);
+    final available = [for (final entries in byKind) ...?entries]
+      ..sort(GoalListEntry.compareByStartDate);
+    return (
+      available,
+      {
+        for (final kind in GoalKind.values)
+          if (byKind[kind.index] == null) kind,
+      },
+    );
+  }
+
+  Future<T?> _tryLoad<T>(Future<T> Function() load) async {
+    try {
+      return await load();
+    } catch (_) {
+      return null;
+    }
+  }
 
   @override
   void initState() {
@@ -226,7 +270,13 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     _GoalData data,
     DateTime today,
   ) {
-    final (goals, habits, manual, latest, entries) = data;
+    final (goals, habits, manual, latest, entries, unavailable) = data;
+    if (unavailable.contains(key.kind)) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('目標の詳細')),
+        body: _message('目標を読み込めませんでした。', 'やり直す', _reload),
+      );
+    }
     final entry = entries.where((entry) => entry.key == key).firstOrNull;
     final closedOn = entry?.closedOn;
     final readOnly = closedOn != null;
@@ -373,7 +423,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     if (widget.journalRepository == null) return null;
     return () async {
       try {
-        final entries = await widget.library.loadAll();
+        final entries = await widget.library.loadAll(kind: key.kind);
         final entry = entries.where((entry) => entry.key == key).firstOrNull;
         if (mounted && entry != null) await _openJournal(entry);
       } catch (_) {
@@ -575,8 +625,14 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   if (snapshot.hasError) {
                     return _message('目標を読み込めませんでした。', 'やり直す', _reload);
                   }
-                  final (allGoals, allHabits, allManual, allLatest, catalog) =
-                      snapshot.data!;
+                  final (
+                    allGoals,
+                    allHabits,
+                    allManual,
+                    allLatest,
+                    catalog,
+                    unavailable,
+                  ) = snapshot.data!;
                   if (_tab == 1) {
                     return GoalLibraryView(
                       entries: catalog,
@@ -586,6 +642,9 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       changeYear: (year) => setState(() => _year = year),
                       onChanged: _reload,
                       openDetail: _openGoalDetail,
+                      loadNotice: unavailable.isEmpty
+                          ? null
+                          : _loadNotice(unavailable),
                       summary: (entry) {
                         if (entry.key.kind != GoalKind.cumulative) return null;
                         final goal = allGoals
@@ -617,6 +676,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                     DateTime start,
                     DateTime? end,
                   ) =>
+                      !unavailable.contains(kind) &&
                       !closed.contains((kind: kind, id: id)) &&
                       !today.isBefore(start) &&
                       (end == null || !today.isAfter(end));
@@ -711,7 +771,8 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                             .formatMediumDate(today),
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                      if (cards.isEmpty) ...[
+                      if (unavailable.isNotEmpty) _loadNotice(unavailable),
+                      if (cards.isEmpty && unavailable.isEmpty) ...[
                         const SizedBox(height: 16),
                         if (allGoals.isEmpty &&
                             allHabits.isEmpty &&
@@ -785,6 +846,14 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       ),
     );
   }
+
+  Widget _loadNotice(Set<GoalKind> unavailable) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('${unavailable.map((kind) => kind.label).join('・')}の目標を読み込めませんでした。'),
+      TextButton(onPressed: _reload, child: const Text('やり直す')),
+    ],
+  );
 
   Widget _message(String text, String action, VoidCallback onPressed) =>
       ListView(

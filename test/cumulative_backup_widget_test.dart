@@ -48,16 +48,44 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('exports only when a goal exists', (tester) async {
-    final repository = FakeCumulativeGoalRepository([source]);
+  testWidgets('exports without querying whether restore is allowed', (
+    tester,
+  ) async {
+    final repository = _RestoreCheckRepository([source]);
     final files = _Files();
     await openBackup(tester, repository, files);
 
     expect(find.text('バックアップを選ぶ'), findsNothing);
+    expect(repository.checks, 0);
     await tester.tap(find.text('バックアップを書き出す'));
     await tester.pumpAndSettle();
     expect(find.text('バックアップを書き出しました。'), findsOneWidget);
     expect(codec.decode(files.exported!).progressOn(day)!.remaining, 75);
+  });
+
+  testWidgets('explains the restore restriction when only a habit exists', (
+    tester,
+  ) async {
+    final repository = _RestoreCheckRepository([])..canRestore = false;
+    await openBackup(tester, repository, _Files());
+
+    expect(find.textContaining('毎日の習慣など、目標が1件もないとき'), findsOneWidget);
+    expect(find.text('バックアップを選ぶ'), findsNothing);
+    expect(find.text('バックアップを書き出す'), findsNothing);
+  });
+
+  testWidgets('keeps restore closed until the empty-store check can succeed', (
+    tester,
+  ) async {
+    final repository = _RestoreCheckRepository([]);
+    await openBackup(tester, repository, _Files());
+
+    expect(find.text('復元できる状態か確認できませんでした。'), findsOneWidget);
+    expect(find.text('バックアップを選ぶ'), findsNothing);
+    repository.canRestore = true;
+    await tester.tap(find.text('やり直す'));
+    await tester.pumpAndSettle();
+    expect(find.text('バックアップを選ぶ'), findsOneWidget);
   });
 
   testWidgets('exports only the selected goal when several are available', (
@@ -162,6 +190,19 @@ void main() {
       expect(await repository.loadAll(), isEmpty);
     },
   );
+}
+
+class _RestoreCheckRepository extends FakeCumulativeGoalRepository {
+  _RestoreCheckRepository(super.goals);
+
+  bool? canRestore;
+  int checks = 0;
+
+  @override
+  Future<bool> canRestoreIntoEmpty() async {
+    checks++;
+    return canRestore ?? (throw StateError('Restore check unavailable'));
+  }
 }
 
 class _Files implements BackupFiles {

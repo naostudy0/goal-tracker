@@ -3,106 +3,38 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/goal_library.dart';
 import '../../domain/calendar_day.dart';
 
-class GoalLibraryView extends StatefulWidget {
+class GoalLibraryView extends StatelessWidget {
   const GoalLibraryView({
     super.key,
     required this.entries,
-    required this.repository,
+    required this.busy,
+    required this.onEdit,
+    required this.onEnd,
+    required this.onDelete,
     required this.today,
     required this.year,
     required this.changeYear,
-    required this.onChanged,
     required this.openHistory,
     required this.summary,
   });
   final List<GoalListEntry> entries;
-  final GoalLibrary repository;
+  final bool busy;
+  final ValueChanged<GoalListEntry> onEdit;
+  final ValueChanged<GoalListEntry> onEnd;
+  final ValueChanged<GoalListEntry> onDelete;
   final DateTime Function() today;
   final int year;
   final ValueChanged<int> changeYear;
-  final VoidCallback onChanged;
   final Future<void> Function(GoalListEntry) openHistory;
   final String? Function(GoalListEntry) summary;
 
   @override
-  State<GoalLibraryView> createState() => _GoalLibraryViewState();
-}
-
-class _GoalLibraryViewState extends State<GoalLibraryView> {
-  bool _busy = false;
-
-  Future<void> _edit(GoalListEntry entry) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) =>
-          _GoalInfoDialog(entry: entry, repository: widget.repository),
-    );
-    if (mounted && saved == true) widget.onChanged();
-  }
-
-  Future<void> _update(GoalListEntry entry, {required bool deleting}) async {
-    if (_busy) return;
-    final action = deleting ? '削除する' : '終了する';
-    setState(() => _busy = true);
-    var message = '変更できませんでした。もう一度お試しください。';
-    try {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(deleting ? '目標を削除しますか？' : '目標を終了しますか？'),
-          content: Text(
-            deleting
-                ? '「${entry.name}」と記録${entry.recordCount}件を削除します。'
-                : '終了した目標は「目標」タブで振り返れます。',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('キャンセル'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(action),
-            ),
-          ],
-        ),
-      );
-      if (!mounted || confirmed != true) return;
-      if (deleting) {
-        if (!await widget.repository.delete(
-          entry.key,
-          expectedRecordCount: entry.recordCount,
-        )) {
-          message = '記録件数が変わったため、目標を表示し直しました。';
-          if (mounted) _notice(message);
-        }
-      } else {
-        await widget.repository.close(entry.key, widget.today());
-      }
-      if (mounted) widget.onChanged();
-    } on ArgumentError {
-      if (mounted) _notice('目標の期間と記録の日付を確認してください。');
-    } catch (_) {
-      if (mounted) _notice(message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _notice(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-
-  @override
   Widget build(BuildContext context) {
-    final entries = widget.entries
-        .where((entry) => entry.overlapsYear(widget.year))
-        .toList();
+    final visible = entries.where((entry) => entry.overlapsYear(year)).toList();
     final dates = MaterialLocalizations.of(context);
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: entries.isEmpty ? 2 : entries.length + 1,
+      itemCount: visible.isEmpty ? 2 : visible.length + 1,
       itemBuilder: (context, index) {
         if (index == 0) {
           return Row(
@@ -110,27 +42,20 @@ class _GoalLibraryViewState extends State<GoalLibraryView> {
             children: [
               IconButton(
                 tooltip: '前年',
-                onPressed: _busy
-                    ? null
-                    : () => widget.changeYear(widget.year - 1),
+                onPressed: busy ? null : () => changeYear(year - 1),
                 icon: const Icon(Icons.chevron_left),
               ),
-              Text(
-                '${widget.year}年',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text('$year年', style: Theme.of(context).textTheme.titleLarge),
               IconButton(
                 tooltip: '翌年',
-                onPressed: _busy
-                    ? null
-                    : () => widget.changeYear(widget.year + 1),
+                onPressed: busy ? null : () => changeYear(year + 1),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
           );
         }
-        if (entries.isEmpty) return const Center(child: Text('この年の目標はありません。'));
-        final entry = entries[index - 1];
+        if (visible.isEmpty) return const Center(child: Text('この年の目標はありません。'));
+        final entry = visible[index - 1];
         final end = entry.lastDay;
         return Card(
           child: Padding(
@@ -140,14 +65,13 @@ class _GoalLibraryViewState extends State<GoalLibraryView> {
               children: [
                 Text(entry.name, style: Theme.of(context).textTheme.titleLarge),
                 Text(entry.key.kind.label),
-                if (widget.summary(entry) case final summary?) Text(summary),
+                if (summary(entry) case final summary?) Text(summary),
                 Text(
                   '${dates.formatCompactDate(entry.startsOn)}〜${end == null ? '' : dates.formatCompactDate(end)}',
                 ),
                 if (entry.closedOn != null)
                   const Text('終了済み')
-                else if (end != null &&
-                    calendarDay(widget.today()).isAfter(end))
+                else if (end != null && calendarDay(today()).isAfter(end))
                   const Text('期限を過ぎました。'),
                 if (entry.description case final description?)
                   Text(description),
@@ -156,25 +80,21 @@ class _GoalLibraryViewState extends State<GoalLibraryView> {
                   spacing: 8,
                   children: [
                     TextButton(
-                      onPressed: _busy ? null : () => widget.openHistory(entry),
+                      onPressed: busy ? null : () => openHistory(entry),
                       child: const Text('履歴を見る'),
                     ),
                     TextButton(
-                      onPressed: _busy ? null : () => _edit(entry),
+                      onPressed: busy ? null : () => onEdit(entry),
                       child: const Text('目標を編集'),
                     ),
                     if (entry.closedOn == null &&
-                        !calendarDay(widget.today()).isBefore(entry.startsOn))
+                        !calendarDay(today()).isBefore(entry.startsOn))
                       TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _update(entry, deleting: false),
+                        onPressed: busy ? null : () => onEnd(entry),
                         child: const Text('目標を終了'),
                       ),
                     TextButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _update(entry, deleting: true),
+                      onPressed: busy ? null : () => onDelete(entry),
                       child: const Text('目標を削除'),
                     ),
                   ],
@@ -187,6 +107,16 @@ class _GoalLibraryViewState extends State<GoalLibraryView> {
     );
   }
 }
+
+Future<bool?> showGoalInfoDialog(
+  BuildContext context,
+  GoalListEntry entry,
+  GoalLibrary repository,
+) => showDialog<bool>(
+  context: context,
+  barrierDismissible: false,
+  builder: (_) => _GoalInfoDialog(entry: entry, repository: repository),
+);
 
 class _GoalInfoDialog extends StatefulWidget {
   const _GoalInfoDialog({required this.entry, required this.repository});

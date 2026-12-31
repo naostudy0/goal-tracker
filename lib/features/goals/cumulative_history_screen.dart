@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
+import 'cumulative_remaining_chart.dart';
 import 'contribution_editor.dart';
 
 class CumulativeHistoryScreen extends StatefulWidget {
@@ -11,14 +13,14 @@ class CumulativeHistoryScreen extends StatefulWidget {
     required this.savedGoal,
     required this.today,
     required this.referenceDay,
-    this.readOnly = false,
+    this.closedOn,
   });
 
   final CumulativeGoalRepository repository;
   final SavedCumulativeGoal savedGoal;
   final DateTime Function() today;
   final ValueListenable<DateTime> referenceDay;
-  final bool readOnly;
+  final DateTime? closedOn;
 
   @override
   State<CumulativeHistoryScreen> createState() =>
@@ -52,6 +54,7 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final goal = widget.savedGoal.goal;
+    final closedOn = widget.closedOn;
     return Scaffold(
       appBar: AppBar(title: const Text('記録履歴')),
       body: Center(
@@ -89,15 +92,51 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
                       );
                     }
                     final entries = snapshot.data!;
-                    if (entries.isEmpty) {
-                      return const Center(child: Text('まだ記録がありません。'));
-                    }
+                    final chartGoal = CumulativeGoal(
+                      name: goal.name,
+                      target: goal.target,
+                      startsOn: goal.startsOn,
+                      endsOn: goal.endsOn,
+                      revisions: goal.revisions,
+                      contributions: entries.map((entry) => entry.contribution),
+                    );
                     final localizations = MaterialLocalizations.of(context);
                     return ListView.builder(
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      itemCount: entries.length,
+                      itemCount: entries.isEmpty ? 2 : entries.length + 1,
                       itemBuilder: (context, index) {
-                        final entry = entries[index];
+                        if (index == 0) {
+                          return ValueListenableBuilder(
+                            valueListenable: widget.referenceDay,
+                            builder: (context, today, _) {
+                              var day = lastRecordableDay(chartGoal, today);
+                              if (closedOn != null && closedOn.isBefore(day)) {
+                                day = closedOn;
+                              }
+                              if (day.isBefore(chartGoal.startsOn)) {
+                                return const SizedBox.shrink();
+                              }
+                              return ExpansionTile(
+                                key: const PageStorageKey('history-chart'),
+                                title: const Text('残り回数のグラフ'),
+                                maintainState: true,
+                                children: [
+                                  CumulativeRemainingChart(
+                                    key: const PageStorageKey(
+                                      'ideal-line-visibility',
+                                    ),
+                                    goal: chartGoal,
+                                    referenceDay: day,
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        }
+                        if (entries.isEmpty) {
+                          return const Center(child: Text('まだ記録がありません。'));
+                        }
+                        final entry = entries[index - 1];
                         return ListTile(
                           title: Text(
                             localizations.formatFullDate(
@@ -105,17 +144,17 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
                             ),
                           ),
                           subtitle: Text('${entry.contribution.count} 回'),
-                          trailing: widget.readOnly
+                          trailing: closedOn != null
                               ? null
                               : const Icon(Icons.chevron_right),
-                          onTap: widget.readOnly ? null : () => _edit(entry),
+                          onTap: closedOn != null ? null : () => _edit(entry),
                         );
                       },
                     );
                   },
                 ),
               ),
-              if (!widget.readOnly)
+              if (closedOn == null)
                 ValueListenableBuilder(
                   valueListenable: widget.referenceDay,
                   builder: (context, day, _) {

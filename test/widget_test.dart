@@ -255,36 +255,54 @@ void main() {
     tester,
   ) async {
     var now = DateTime(2027, 1, 1, 23, 59, 58);
+    final start = DateTime.utc(2027, 1, 1);
     final repository = FakeCumulativeGoalRepository([
       CumulativeGoal(
         name: 'テスト用の目標',
         target: 100,
-        startsOn: DateTime(2027, 1, 1),
-        endsOn: DateTime(2027, 1, 1),
-      ),
+        startsOn: start,
+        endsOn: start,
+      ).revise(target: 120, endsOn: start, today: start),
     ]);
     await tester.pumpWidget(
       GoalTrackerApp(
         habitRepository: FakeDailyHabitRepository(),
         manualRepository: FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
-        library: FakeGoalLibrary(),
+        library: FakeGoalLibrary([
+          GoalListEntry(
+            key: (kind: GoalKind.cumulative, id: 1),
+            name: 'テスト用の目標',
+            startsOn: start,
+            endsOn: start,
+            closedOn: null,
+            description: null,
+            reason: null,
+            recordCount: 0,
+          ),
+        ]),
         repository: repository,
         today: () => now,
       ),
     );
     await tester.pumpAndSettle();
     expect(find.text('今日の回数を記録'), findsOneWidget);
-    expect(find.text('目安は1日 100 回'), findsOneWidget);
+    expect(find.text('目安は1日 120 回'), findsOneWidget);
 
     now = DateTime(2027, 1, 2);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
+    expect(find.text('テスト用の目標'), findsNothing);
+    await tester.tap(find.text('目標'));
+    await tester.pumpAndSettle();
     expect(find.text('期限を過ぎました。'), findsOneWidget);
-    expect(find.text('今日の回数を記録'), findsNothing);
-    expect(find.text('目安は1日 100 回'), findsNothing);
-    expect(find.text('残り 100 回'), findsOneWidget);
+    await tester.tap(find.text('履歴を見る'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('残り回数のグラフ'));
+    await tester.pumpAndSettle();
+    expect(find.text('実績（実線） 残り 120 回'), findsOneWidget);
+    expect(find.text('目標条件の履歴'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

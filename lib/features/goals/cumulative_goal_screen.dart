@@ -269,6 +269,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
           goalId: goal.id,
           repository: widget.latestRepository,
           today: widget.today,
+          referenceDay: _referenceDay,
         ),
       ),
     );

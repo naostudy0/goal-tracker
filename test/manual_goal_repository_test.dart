@@ -61,14 +61,14 @@ void main() {
           ),
           throwsStateError,
         );
+        await manual.setAchievement(goalId: id, day: first, today: today);
         await manual.saveActivity(
           goalId: id,
           activityId: history.single.id,
           activity: ManualActivity(day: first, conversationMinutes: 10),
           today: today,
         );
-        expect((await manual.load(id)).goal.achievedOn, isNull);
-        await manual.setAchievement(goalId: id, day: first, today: today);
+        expect((await manual.load(id)).goal.achievedOn, first);
       } finally {
         await db.close();
       }
@@ -81,11 +81,51 @@ void main() {
         (await repo.loadHistory(id)).single.activity.conversationMinutes,
         10,
       );
-      await repo.setAchievement(goalId: id, day: null, today: today);
-      expect((await repo.load(id)).goal.achievedOn, isNull);
       final entry = (await repo.loadHistory(id)).single;
       await repo.deleteActivity(goalId: id, activityId: entry.id);
       expect(await repo.loadHistory(id), isEmpty);
+      expect((await repo.load(id)).goal.achievedOn, first);
+      await repo.setAchievement(goalId: id, day: null, today: today);
+      expect((await repo.load(id)).goal.achievedOn, isNull);
+    },
+  );
+
+  test(
+    'editing a same-day activity keeps its original registration order',
+    () async {
+      final database = GoalDatabase(NativeDatabase.memory());
+      addTearDown(database.close);
+      final repository = DriftManualGoalRepository(database);
+      final day = DateTime.utc(2027, 1, 1);
+      final id = await repository.create(
+        ManualGoal(name: '架空の手動目標', startsOn: day),
+      );
+      await repository.saveActivity(
+        goalId: id,
+        activity: ManualActivity(day: day, studyMinutes: 10),
+        today: day,
+      );
+      final firstActivity = (await repository.loadHistory(id)).single;
+      await repository.saveActivity(
+        goalId: id,
+        activity: ManualActivity(day: day, studyMinutes: 20),
+        today: day,
+      );
+      await repository.saveActivity(
+        goalId: id,
+        activityId: firstActivity.id,
+        activity: ManualActivity(day: day, studyMinutes: 15),
+        today: day,
+      );
+      final history = await repository.loadHistory(id);
+      expect(history.map((entry) => entry.activity.studyMinutes), [20, 15]);
+      expect(
+        (await repository.load(id)).goal
+            .progressOn(day)
+            .latestActivity
+            ?.studyMinutes,
+        20,
+      );
     },
   );
 

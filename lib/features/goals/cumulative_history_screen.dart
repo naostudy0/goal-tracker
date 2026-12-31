@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cumulative_goal_repository.dart';
@@ -9,11 +10,13 @@ class CumulativeHistoryScreen extends StatefulWidget {
     required this.repository,
     required this.savedGoal,
     required this.today,
+    required this.referenceDay,
   });
 
   final CumulativeGoalRepository repository;
   final SavedCumulativeGoal savedGoal;
   final DateTime Function() today;
+  final ValueListenable<DateTime> referenceDay;
 
   @override
   State<CumulativeHistoryScreen> createState() =>
@@ -108,21 +111,25 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
                   },
                 ),
               ),
-              if (!lastRecordableDay(
-                goal,
-                widget.today(),
-              ).isBefore(goal.startsOn))
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                  child: SafeArea(
-                    top: false,
-                    child: FilledButton.icon(
-                      onPressed: _edit,
-                      icon: const Icon(Icons.add),
-                      label: const Text('記録を追加'),
+              ValueListenableBuilder(
+                valueListenable: widget.referenceDay,
+                builder: (context, day, _) {
+                  if (lastRecordableDay(goal, day).isBefore(goal.startsOn)) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                    child: SafeArea(
+                      top: false,
+                      child: FilledButton.icon(
+                        onPressed: _edit,
+                        icon: const Icon(Icons.add),
+                        label: const Text('記録を追加'),
+                      ),
                     ),
-                  ),
-                ),
+                  );
+                },
+              ),
             ],
           ),
         ),

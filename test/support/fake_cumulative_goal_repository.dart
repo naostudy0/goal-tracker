@@ -2,12 +2,19 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
 
 class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
-  FakeCumulativeGoalRepository([Iterable<CumulativeGoal> goals = const []]) {
+  FakeCumulativeGoalRepository([Iterable<CumulativeGoal> goals = const []])
+    : this.withOtherGoals(goals: goals);
+
+  FakeCumulativeGoalRepository.withOtherGoals({
+    Iterable<CumulativeGoal> goals = const [],
+    this.hasOtherGoals,
+  }) {
     for (final goal in goals) {
       _insert(goal);
     }
   }
 
+  final Future<bool> Function()? hasOtherGoals;
   final _goals = <int, CumulativeGoal>{};
   final _history = <int, Map<int, Contribution>>{};
   int _nextContributionId = 1;
@@ -43,11 +50,16 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
   Future<int> create(CumulativeGoal goal) async => _insert(goal);
 
   @override
-  Future<bool> canRestoreIntoEmpty() async => _goals.isEmpty;
+  Future<bool> canRestoreIntoEmpty() async {
+    if (_goals.isNotEmpty || (await hasOtherGoals?.call() ?? false)) {
+      return false;
+    }
+    return _goals.isEmpty;
+  }
 
   @override
   Future<bool> restoreIntoEmpty(CumulativeGoal goal) async {
-    if (_goals.isNotEmpty) return false;
+    if (!await canRestoreIntoEmpty() || _goals.isNotEmpty) return false;
     _insert(goal);
     return true;
   }

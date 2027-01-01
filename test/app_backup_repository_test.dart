@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
@@ -21,6 +22,60 @@ final _first = DateTime.utc(2027, 1, 1);
 final _next = DateTime.utc(2027, 1, 2);
 
 void main() {
+  test(
+    'restores the Japanese annual goals used in the emulator preview',
+    () async {
+      final db = GoalDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final backup = DriftAppBackupRepository(db);
+      final bytes = await File('test/fixtures/yearly-goals-preview.json')
+          .readAsBytes();
+
+      final prepared = await backup.inspect(_chunks(bytes));
+      expect(prepared.counts, (goals: 4, records: 4));
+      expect(await backup.restoreIntoEmpty(prepared), isTrue);
+
+      final catalog = await DriftGoalLibrary(db).loadAll();
+      expect(catalog.map((entry) => entry.name), [
+        'スクワット合計10,000回',
+        '英語で10分間会話できるようになる',
+        'リンパマッサージ師の資格を取得する',
+        '懸垂が1回できるようになる',
+      ]);
+      for (final goal in catalog) {
+        expect(goal.startsOn, _first);
+        expect(goal.endsOn, DateTime.utc(2027, 12, 31));
+      }
+
+      final cumulative = DriftCumulativeGoalRepository(db);
+      expect((await cumulative.loadAll()).single.goal.target, 10000);
+      expect(await cumulative.loadDailyCounts(catalog.first.key.id), {
+        _first: 30,
+      });
+
+      final journal = DriftGoalJournalRepository(db);
+      for (final goal in catalog.skip(1).take(2)) {
+        final activity = (await DriftManualGoalRepository(db).load(goal.key.id))
+            .goal;
+        expect(activity.activities, isEmpty);
+        final saved = await journal.load(goal.key);
+        expect(saved.fields.single.label, '学習内容');
+        expect(saved.entries.single.values.values.single, isA<JournalText>());
+      }
+      final pullUp = await journal.load(catalog.last.key);
+      expect(pullUp.fields.map((field) => field.label), [
+        '取り組み内容',
+        '回数',
+        '学んだこと',
+      ]);
+      expect(pullUp.fields[1].unit, '回');
+      expect(
+        pullUp.entries.single.values[pullUp.fields[1].id],
+        isA<JournalAmount>(),
+      );
+    },
+  );
+
   test(
     'round trips every table and keeps the closed goal and its records',
     () async {

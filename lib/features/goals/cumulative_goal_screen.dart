@@ -451,6 +451,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                                     goal: entry,
                                     repository: widget.journalRepository!,
                                     today: widget.today,
+                                    referenceDay: _referenceDay,
                                   ),
                                 ),
                               );

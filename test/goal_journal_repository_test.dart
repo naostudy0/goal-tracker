@@ -37,6 +37,9 @@ void main() {
       final fields = (await repo.load(goal)).fields;
       final check = fields.first.id;
       final amount = fields.last.id;
+      final activeFields = await repo.loadActiveFields();
+      expect(activeFields.keys, [goal]);
+      expect(activeFields[goal]!.map((field) => field.id), [check, amount]);
 
       await repo.save(
         goal,
@@ -85,6 +88,9 @@ void main() {
       ]);
 
       await repo.retireField(goal, amount, next);
+      expect((await repo.loadActiveFields())[goal]!.map((field) => field.id), [
+        check,
+      ]);
       await repo.save(
         goal,
         entryId: record.id,

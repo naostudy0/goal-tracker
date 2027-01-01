@@ -34,6 +34,7 @@ typedef _GoalData = (
   List<SavedLatestValueGoal>,
   List<GoalListEntry>,
   Set<GoalKind>,
+  Map<GoalKey, List<JournalField>>,
 );
 
 class CumulativeGoalScreen extends StatefulWidget {
@@ -76,12 +77,23 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late int _year = widget.today().year;
 
   Future<_GoalData> _loadGoals() async {
-    final (goals, habits, manual, latest, (entries, unavailable)) = await (
+    final journal = widget.journalRepository;
+    final (
+      goals,
+      habits,
+      manual,
+      latest,
+      (entries, unavailable),
+      fields,
+    ) = await (
       _tryLoad(widget.repository.loadAll),
       _tryLoad(widget.habitRepository.loadAll),
       _tryLoad(widget.manualRepository.loadAll),
       _tryLoad(widget.latestRepository.loadAll),
       _loadCatalog(),
+      journal == null
+          ? Future<Map<GoalKey, List<JournalField>>?>.value(null)
+          : _tryLoad(journal.loadActiveFields),
     ).wait;
     return (
       goals ?? const [],
@@ -96,6 +108,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
         if (manual == null) GoalKind.manual,
         if (latest == null) GoalKind.latest,
       },
+      fields ?? const {},
     );
   }
 
@@ -273,7 +286,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     _GoalData data,
     DateTime today,
   ) {
-    final (goals, habits, manual, latest, entries, unavailable) = data;
+    final (goals, habits, manual, latest, entries, unavailable, _) = data;
     if (unavailable.contains(key.kind)) {
       return Scaffold(
         appBar: AppBar(title: const Text('目標の詳細')),
@@ -454,6 +467,28 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
         ),
       );
       if (mounted) _reload();
+    } finally {
+      _openingJournal = false;
+    }
+  }
+
+  Future<void> _addHomeJournal(
+    GoalListEntry entry,
+    List<JournalField> fields,
+  ) async {
+    final repository = widget.journalRepository;
+    if (repository == null || _openingJournal) return;
+    _dismissHabitNotice();
+    _openingJournal = true;
+    try {
+      final saved = await showJournalEntrySheet(
+        context,
+        goal: entry,
+        repository: repository,
+        today: widget.today,
+        fields: fields,
+      );
+      if (mounted && saved == true) _reload();
     } finally {
       _openingJournal = false;
     }
@@ -657,6 +692,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                     allLatest,
                     catalog,
                     unavailable,
+                    journalFields,
                   ) = snapshot.data!;
                   if (_tab == 1) {
                     return GoalLibraryView(
@@ -706,6 +742,19 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       !today.isBefore(start) &&
                       (end == null || !today.isAfter(end));
 
+                  final catalogByKey = {
+                    for (final entry in catalog) entry.key: entry,
+                  };
+                  VoidCallback? addJournal(GoalKind kind, int id) {
+                    final key = (kind: kind, id: id);
+                    final entry = catalogByKey[key];
+                    final fields = journalFields[key];
+                    if (entry == null || fields == null || fields.isEmpty) {
+                      return null;
+                    }
+                    return () => _addHomeJournal(entry, fields);
+                  }
+
                   final cards = <({bool daily, bool recorded, Widget card})>[
                     for (final item in allHabits)
                       if (active(
@@ -721,6 +770,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                             key: ValueKey((GoalKind.habit, item.id)),
                             habit: item.habit,
                             referenceDay: today,
+                            onAddJournal: addJournal(GoalKind.habit, item.id),
                             onRecord: _savingHabits.contains(item.id)
                                 ? null
                                 : () => _saveHabit(
@@ -741,7 +791,14 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                         item.goal.startsOn,
                         item.goal.endsOn,
                       ))
-                        _homeCumulative(item, today),
+                        _homeCumulative(
+                          item,
+                          today,
+                          onAddJournal: addJournal(
+                            GoalKind.cumulative,
+                            item.id,
+                          ),
+                        ),
                     for (final item in allManual)
                       if (active(
                         GoalKind.manual,
@@ -759,6 +816,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                             goal: item.goal,
                             day: today,
                             onRecord: () => _recordManual(item),
+                            onAddJournal: addJournal(GoalKind.manual, item.id),
                             onOpen: () => _openGoalDetail((
                               kind: GoalKind.manual,
                               id: item.id,
@@ -781,6 +839,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                             goal: item.goal,
                             day: today,
                             onRecord: () => _recordLatest(item),
+                            onAddJournal: addJournal(GoalKind.latest, item.id),
                             onHistory: () => _openGoalDetail((
                               kind: GoalKind.latest,
                               id: item.id,
@@ -848,8 +907,9 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
 
   ({bool daily, bool recorded, Widget card}) _homeCumulative(
     SavedCumulativeGoal item,
-    DateTime today,
-  ) {
+    DateTime today, {
+    required VoidCallback? onAddJournal,
+  }) {
     final goal = item.goal;
     final progress = goal.progressOn(today)!;
     final revision = goal.revisionOn(today)!;
@@ -867,6 +927,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
         action: recorded ? '回数を編集' : '回数を記録',
         onOpen: () => _openGoalDetail((kind: GoalKind.cumulative, id: item.id)),
         onRecord: () => _record(item),
+        onAddJournal: onAddJournal,
         summary: _CumulativeSummary(progress: progress, revision: revision),
       ),
     );

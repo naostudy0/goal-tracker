@@ -96,11 +96,13 @@ class LatestValueCard extends StatelessWidget {
     required this.day,
     required this.onRecord,
     required this.onHistory,
+    this.onAddJournal,
   });
   final LatestValueGoal goal;
   final DateTime day;
   final VoidCallback onRecord;
   final VoidCallback onHistory;
+  final VoidCallback? onAddJournal;
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +111,7 @@ class LatestValueCard extends StatelessWidget {
       action: '測定値を記録',
       onRecord: onRecord,
       onOpen: onHistory,
+      onAddJournal: onAddJournal,
       summary: _LatestStatus(goal: goal, today: day),
     );
   }

@@ -108,6 +108,9 @@ typedef Journal = ({List<JournalField> fields, List<JournalEntry> entries});
 
 abstract interface class GoalJournalRepository {
   Future<Journal> load(GoalKey goal);
+
+  /// Loads the configured input fields for each goal without loading its history.
+  Future<Map<GoalKey, List<JournalField>>> loadActiveFields();
   Future<void> addField(
     GoalKey goal, {
     required String label,

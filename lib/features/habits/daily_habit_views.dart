@@ -19,12 +19,14 @@ class DailyHabitCard extends StatelessWidget {
     required this.referenceDay,
     required this.onRecord,
     required this.onHistory,
+    this.onAddJournal,
   });
 
   final DailyHabit habit;
   final DateTime referenceDay;
   final VoidCallback? onRecord;
   final VoidCallback onHistory;
+  final VoidCallback? onAddJournal;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +38,7 @@ class DailyHabitCard extends StatelessWidget {
       status: '今日 ${_checkLabel(today)}',
       primary: true,
       onOpen: onHistory,
+      onAddJournal: onAddJournal,
       action: '実施した',
       onRecord: today == true ? null : onRecord,
       summary: _ProgressText(progress, compact: true),

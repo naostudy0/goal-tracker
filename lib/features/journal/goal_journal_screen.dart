@@ -8,6 +8,24 @@ import '../../domain/latest_value_goal.dart';
 import '../goals/dated_entry_dialog.dart';
 import '../goals/record_input_sheet.dart';
 
+Future<bool?> showJournalEntrySheet(
+  BuildContext context, {
+  required GoalListEntry goal,
+  required GoalJournalRepository repository,
+  required DateTime Function() today,
+  required List<JournalField> fields,
+  JournalEntry? saved,
+}) => showRecordInputSheet(
+  context,
+  (_) => _JournalEntryDialog(
+    goal: goal,
+    repository: repository,
+    today: today,
+    fields: fields,
+    saved: saved,
+  ),
+);
+
 class GoalJournalScreen extends StatefulWidget {
   const GoalJournalScreen({
     super.key,
@@ -46,15 +64,13 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
   }
 
   Future<void> _record(Journal journal, [JournalEntry? saved]) async {
-    final changed = await showRecordInputSheet(
+    final changed = await showJournalEntrySheet(
       context,
-      (_) => _JournalEntryDialog(
-        goal: widget.goal,
-        repository: widget.repository,
-        today: widget.today,
-        fields: journal.fields,
-        saved: saved,
-      ),
+      goal: widget.goal,
+      repository: widget.repository,
+      today: widget.today,
+      fields: journal.fields,
+      saved: saved,
     );
     if (mounted && changed == true) _reload();
   }

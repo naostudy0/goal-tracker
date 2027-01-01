@@ -57,6 +57,21 @@ class DriftGoalJournalRepository implements GoalJournalRepository {
   });
 
   @override
+  Future<Map<GoalKey, List<JournalField>>> loadActiveFields() async {
+    final rows =
+        await (_db.select(_db.journalFields)
+              ..where((row) => row.retiredOn.isNull())
+              ..orderBy([(row) => OrderingTerm.asc(row.id)]))
+            .get();
+    final fields = <GoalKey, List<JournalField>>{};
+    for (final row in rows) {
+      final goal = (kind: GoalKind.values.byName(row.kind), id: row.goalId);
+      (fields[goal] ??= []).add(_readField(row));
+    }
+    return fields;
+  }
+
+  @override
   Future<void> addField(
     GoalKey goal, {
     required String label,
@@ -283,17 +298,16 @@ class DriftGoalJournalRepository implements GoalJournalRepository {
               )
               ..orderBy([(row) => OrderingTerm.asc(row.id)]))
             .get();
-    return [
-      for (final row in rows)
-        JournalField(
-          id: row.id,
-          label: row.label,
-          kind: JournalFieldKind.values.byName(row.fieldKind),
-          unit: row.unit,
-          retiredOn: row.retiredOn == null ? null : _readDate(row.retiredOn!),
-        ),
-    ];
+    return rows.map(_readField).toList();
   }
+
+  JournalField _readField(StoredJournalField row) => JournalField(
+    id: row.id,
+    label: row.label,
+    kind: JournalFieldKind.values.byName(row.fieldKind),
+    unit: row.unit,
+    retiredOn: row.retiredOn == null ? null : _readDate(row.retiredOn!),
+  );
 
   JournalValue _readValue(StoredJournalValue row) {
     if (row.amount case final amount?) return JournalAmount(amount);

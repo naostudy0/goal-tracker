@@ -1,10 +1,85 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/goal_journal.dart';
 import 'package:goal_tracker/domain/goal_library.dart';
+import 'package:goal_tracker/domain/manual_goal.dart';
 import 'package:goal_tracker/features/journal/goal_journal_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/fake_cumulative_goal_repository.dart';
+import 'support/fake_daily_habit_repository.dart';
+import 'support/fake_goal_library.dart';
+import 'support/fake_latest_value_repository.dart';
+import 'support/fake_manual_goal_repository.dart';
+
 void main() {
+  testWidgets(
+    'opens the configured journal input directly from its home card',
+    (tester) async {
+      final today = DateTime.utc(2027, 1, 3);
+      final manual = FakeManualGoalRepository();
+      final entries = <GoalListEntry>[];
+      for (final name in ['英会話の練習', '追加項目のない目標']) {
+        final id = await manual.create(ManualGoal(name: name, startsOn: today));
+        entries.add(
+          GoalListEntry(
+            key: (kind: GoalKind.manual, id: id),
+            name: name,
+            startsOn: today,
+            endsOn: null,
+            closedOn: null,
+            description: null,
+            reason: null,
+            recordCount: 0,
+          ),
+        );
+      }
+      final journal = _JournalFixture();
+      await tester.pumpWidget(
+        GoalTrackerApp(
+          repository: FakeCumulativeGoalRepository(),
+          habitRepository: FakeDailyHabitRepository(),
+          manualRepository: manual,
+          latestRepository: FakeLatestValueRepository(),
+          library: FakeGoalLibrary(entries),
+          journalRepository: journal,
+          today: () => today,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final action = find.text('追加記録を入力');
+      final configuredCard = find.ancestor(
+        of: find.text('英会話の練習'),
+        matching: find.byType(Card),
+      );
+      expect(action, findsOneWidget);
+      expect(
+        find.descendant(of: configuredCard, matching: action),
+        findsOneWidget,
+      );
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(find.text('活動の履歴'), findsNothing);
+      expect(find.widgetWithText(AppBar, '追加記録'), findsNothing);
+      expect(find.text('架空の計測'), findsOneWidget);
+      final value = find.widgetWithText(TextFormField, '架空の計測');
+      await tester.enterText(value, '1.25');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(AppBar, 'ホーム'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNothing);
+      expect(journal.savedGoal, entries.first.key);
+      expect(journal.entries.single.day, today);
+      expect((journal.entries.single.values[1]! as JournalAmount).amount, 125);
+      expect(
+        (await manual.load(entries.first.key.id)).goal.activities,
+        isEmpty,
+      );
+    },
+  );
+
   testWidgets('saves a number and false check together with a note', (
     tester,
   ) async {
@@ -55,27 +130,35 @@ void main() {
 
 class _JournalFixture implements GoalJournalRepository {
   final entries = <JournalEntry>[];
+  GoalKey? savedGoal;
+  static const configured = (kind: GoalKind.manual, id: 1);
+  static const fields = [
+    JournalField(
+      id: 1,
+      label: '架空の計測',
+      kind: JournalFieldKind.number,
+      unit: 'kg',
+      retiredOn: null,
+    ),
+    JournalField(
+      id: 2,
+      label: '架空の確認',
+      kind: JournalFieldKind.check,
+      unit: null,
+      retiredOn: null,
+    ),
+  ];
 
   @override
   Future<Journal> load(GoalKey goal) async => (
-    fields: const [
-      JournalField(
-        id: 1,
-        label: '架空の計測',
-        kind: JournalFieldKind.number,
-        unit: 'kg',
-        retiredOn: null,
-      ),
-      JournalField(
-        id: 2,
-        label: '架空の確認',
-        kind: JournalFieldKind.check,
-        unit: null,
-        retiredOn: null,
-      ),
-    ],
+    fields: goal == configured ? fields : const <JournalField>[],
     entries: entries,
   );
+
+  @override
+  Future<Map<GoalKey, List<JournalField>>> loadActiveFields() async => {
+    configured: fields,
+  };
 
   @override
   Future<void> save(
@@ -85,8 +168,10 @@ class _JournalFixture implements GoalJournalRepository {
     required String note,
     required Map<int, JournalValue> values,
     int? entryId,
-  }) async =>
-      entries.add(JournalEntry(id: 1, day: day, note: note, values: values));
+  }) async {
+    savedGoal = goal;
+    entries.add(JournalEntry(id: 1, day: day, note: note, values: values));
+  }
 
   @override
   Future<void> addField(

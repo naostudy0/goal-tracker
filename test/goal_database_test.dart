@@ -10,6 +10,30 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'support/schema_fixture.dart';
 
 void main() {
+  test('replaces the calendar day after an out-of-order save', () async {
+    final database = GoalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = DriftCumulativeGoalRepository(database);
+    final older = DateTime.utc(2027, 1, 1);
+    final newer = DateTime.utc(2027, 1, 2);
+    final goalId = await repository.create(
+      CumulativeGoal(name: 'テスト用の目標', target: 100, startsOn: older),
+    );
+
+    for (final (day, count) in [(newer, 20), (older, 10), (newer, 30)]) {
+      await repository.saveContribution(
+        goalId: goalId,
+        count: count,
+        today: newer,
+        day: day,
+      );
+    }
+
+    expect(await repository.loadDailyCounts(goalId), {older: 10, newer: 30});
+    final saved = (await repository.loadAll()).single.goal;
+    expect(saved.contributions, hasLength(2));
+  });
+
   test(
     'replaces a day total atomically and preserves other days and goals',
     () async {

@@ -178,7 +178,10 @@ final class CumulativeGoal {
     );
   }
 
-  RemainingHistory? remainingHistoryOn(DateTime referenceDate) {
+  RemainingHistory? remainingHistoryOn(
+    DateTime referenceDate, {
+    Map<DateTime, int>? dailyCounts,
+  }) {
     final day = calendarDay(referenceDate);
     final version = revisionOn(day);
     if (version == null) return null;
@@ -187,7 +190,8 @@ final class CumulativeGoal {
     final elapsedDays = through.difference(startsOn).inDays + 1;
     final plannedDays = version.plannedDaysFrom(startsOn);
     final countsByDay = {
-      for (final entry in dailyContributionCounts(contributions).entries)
+      for (final entry
+          in (dailyCounts ?? dailyContributionCounts(contributions)).entries)
         if (!entry.key.isAfter(through))
           entry.key.difference(startsOn).inDays + 1: entry.value,
     };

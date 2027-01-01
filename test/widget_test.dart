@@ -188,6 +188,56 @@ void main() {
     expect(find.text('残り 100 回'), findsOneWidget);
   });
 
+  testWidgets('moves a legacy daily total without changing its value', (
+    tester,
+  ) async {
+    final first = DateTime.utc(2027, 1, 1);
+    final today = DateTime.utc(2027, 1, 3);
+    final repository = FakeCumulativeGoalRepository([
+      CumulativeGoal(
+        name: '架空の累積目標',
+        target: 100,
+        startsOn: first,
+        contributions: [
+          Contribution(day: first, count: 600000000),
+          Contribution(day: first, count: 600000000),
+        ],
+      ),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        repository: repository,
+        today: () => today,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('記録履歴'));
+    await tester.tap(find.text('記録履歴'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1200000000 回'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '1200000000'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.edit_calendar_outlined));
+    await tester.pumpAndSettle();
+    final picker = find.byType(DatePickerDialog);
+    await tester.tap(find.descendant(of: picker, matching: find.text('2')));
+    await tester.pumpAndSettle();
+    final labels = MaterialLocalizations.of(tester.element(picker));
+    await tester.tap(find.text(labels.okButtonLabel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('記録を編集'), findsNothing);
+    expect(await repository.loadDailyCounts(1), {
+      DateTime.utc(2027, 1, 2): 1200000000,
+    });
+  });
+
   testWidgets(
     'shows leap day in the previous month and keeps the selected month',
     (tester) async {

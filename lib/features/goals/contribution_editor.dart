@@ -3,14 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
 
-String? validateCount(String? text, {required int minimum}) {
+String? validateCount(
+  String? text, {
+  required int minimum,
+  int maximum = CumulativeGoal.maxCount,
+}) {
   final input = text ?? '';
   final count = RegExp(r'^[0-9]+$').hasMatch(input)
       ? int.tryParse(input)
       : null;
-  return count == null || count < minimum || count > CumulativeGoal.maxCount
-      ? '$minimum〜999,999,999 の整数を入力してください。'
-      : null;
+  if (count != null && count >= minimum && count <= maximum) return null;
+  final limit = maximum == CumulativeGoal.maxCount ? '999,999,999' : '$maximum';
+  return '$minimum〜$limit の整数を入力してください。';
 }
 
 DateTime lastRecordableDay(CumulativeGoal goal, DateTime today) {
@@ -208,7 +212,11 @@ class _ContributionEditorState extends State<_ContributionEditor> {
                 suffixText: '回',
               ),
               keyboardType: TextInputType.number,
-              validator: (text) => validateCount(text, minimum: 0),
+              validator: (text) => validateCount(
+                text,
+                minimum: 0,
+                maximum: CumulativeGoal.contributionLimit(widget.savedCount),
+              ),
             ),
             if (_error case final error?)
               Padding(

@@ -777,7 +777,6 @@ class _GoalCard extends StatelessWidget {
               LinearProgressIndicator(
                 value: progress.ratio.clamp(0, 1).toDouble(),
                 semanticsLabel: '達成率',
-                semanticsValue: '${(progress.ratio * 100).toStringAsFixed(1)}%',
               ),
               const SizedBox(height: 8),
               Text('達成率 ${(progress.ratio * 100).toStringAsFixed(1)}%'),

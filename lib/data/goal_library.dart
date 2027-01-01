@@ -16,13 +16,15 @@ class DriftGoalLibrary implements GoalLibrary {
     };
     final items = <GoalListEntry>[];
     for (final kind in GoalKind.values) {
-      final goalTable = _parent(kind);
+      final goalTable = _database.goalTableName(kind);
       final (child, owner) = _records(kind);
       final rows = await _database
           .customSelect(
             'SELECT g.id, g.name, g.starts_on, g.ends_on, '
-            '(SELECT count(*) FROM $child r WHERE r.$owner = g.id) AS record_count '
-            'FROM $goalTable g',
+            '(SELECT count(*) FROM $child r WHERE r.$owner = g.id) + '
+            '(SELECT count(*) FROM journal_entries j WHERE j.kind = ? AND j.goal_id = g.id) '
+            'AS record_count FROM $goalTable g',
+            variables: [Variable(kind.name)],
           )
           .get();
       for (final row in rows) {
@@ -64,7 +66,7 @@ class DriftGoalLibrary implements GoalLibrary {
     final profile = await _profile(key);
     if (row.read<String>('name') != trimmed) {
       await _database.customStatement(
-        'UPDATE ${_parent(key.kind)} SET name = ? WHERE id = ?',
+        'UPDATE ${_database.goalTableName(key.kind)} SET name = ? WHERE id = ?',
         [trimmed, key.id],
       );
     }
@@ -82,51 +84,65 @@ class DriftGoalLibrary implements GoalLibrary {
   });
 
   @override
-  Future<void> close(GoalKey key, DateTime today) =>
-      _database.transaction(() async {
-        final goal = await _requireGoal(key);
-        final profile = await _profile(key);
-        if (profile?.closedOn != null) return;
-        final start = _date(goal.read<String>('starts_on'))!;
-        final end = _date(goal.readNullable<String>('ends_on'));
-        final day = calendarDay(today);
-        final closed = end != null && end.isBefore(day) ? end : day;
-        if (closed.isBefore(start)) {
-          throw ArgumentError('The goal has not started.');
-        }
-        final cutoff = closed.toIso8601String().split('T').first;
-        final (child, owner) = _records(key.kind);
-        await _ensureNoFuture(child, owner, 'day', key.id, cutoff);
-        if (key.kind == GoalKind.cumulative) {
-          await _ensureNoFuture(
-            'goal_revisions',
-            'goal_id',
-            'effective_on',
-            key.id,
-            cutoff,
+  Future<void> close(GoalKey key, DateTime today) => _database.transaction(
+    () async {
+      final goal = await _requireGoal(key);
+      final profile = await _profile(key);
+      if (profile?.closedOn != null) return;
+      final start = _date(goal.read<String>('starts_on'))!;
+      final end = _date(goal.readNullable<String>('ends_on'));
+      final day = calendarDay(today);
+      final closed = end != null && end.isBefore(day) ? end : day;
+      if (closed.isBefore(start)) {
+        throw ArgumentError('The goal has not started.');
+      }
+      final cutoff = closed.toIso8601String().split('T').first;
+      final (child, owner) = _records(key.kind);
+      await _ensureNoFuture(child, owner, 'day', key.id, cutoff);
+      final journal = await _database
+          .customSelect(
+            'SELECT 1 FROM journal_entries WHERE kind = ? AND goal_id = ? AND day > ? LIMIT 1',
+            variables: [
+              Variable(key.kind.name),
+              Variable(key.id),
+              Variable(cutoff),
+            ],
+          )
+          .getSingleOrNull();
+      if (journal != null) {
+        throw ArgumentError('A journal entry is dated after the closing date.');
+      }
+      if (key.kind == GoalKind.cumulative) {
+        await _ensureNoFuture(
+          'goal_revisions',
+          'goal_id',
+          'effective_on',
+          key.id,
+          cutoff,
+        );
+      }
+      if (key.kind == GoalKind.manual) {
+        await _ensureNoFuture(
+          'manual_goals',
+          'id',
+          'achieved_on',
+          key.id,
+          cutoff,
+        );
+      }
+      await _database
+          .into(_database.goalProfiles)
+          .insertOnConflictUpdate(
+            GoalProfilesCompanion.insert(
+              kind: key.kind.name,
+              goalId: key.id,
+              description: Value(profile?.description),
+              reason: Value(profile?.reason),
+              closedOn: Value(cutoff),
+            ),
           );
-        }
-        if (key.kind == GoalKind.manual) {
-          await _ensureNoFuture(
-            'manual_goals',
-            'id',
-            'achieved_on',
-            key.id,
-            cutoff,
-          );
-        }
-        await _database
-            .into(_database.goalProfiles)
-            .insertOnConflictUpdate(
-              GoalProfilesCompanion.insert(
-                kind: key.kind.name,
-                goalId: key.id,
-                description: Value(profile?.description),
-                reason: Value(profile?.reason),
-                closedOn: Value(cutoff),
-              ),
-            );
-      });
+    },
+  );
 
   @override
   Future<bool> delete(GoalKey key, {required int expectedRecordCount}) =>
@@ -135,8 +151,13 @@ class DriftGoalLibrary implements GoalLibrary {
         final (child, owner) = _records(key.kind);
         final count = await _database
             .customSelect(
-              'SELECT count(*) AS total FROM $child WHERE $owner = ?',
-              variables: [Variable(key.id)],
+              'SELECT (SELECT count(*) FROM $child WHERE $owner = ?) + '
+              '(SELECT count(*) FROM journal_entries WHERE kind = ? AND goal_id = ?) AS total',
+              variables: [
+                Variable(key.id),
+                Variable(key.kind.name),
+                Variable(key.id),
+              ],
             )
             .getSingle();
         if (count.read<int>('total') != expectedRecordCount) return false;
@@ -155,7 +176,7 @@ class DriftGoalLibrary implements GoalLibrary {
             ))
             .go();
         await _database.customStatement(
-          'DELETE FROM ${_parent(key.kind)} WHERE id = ?',
+          'DELETE FROM ${_database.goalTableName(key.kind)} WHERE id = ?',
           [key.id],
         );
         return true;
@@ -164,7 +185,7 @@ class DriftGoalLibrary implements GoalLibrary {
   Future<QueryRow> _requireGoal(GoalKey key) async {
     final row = await _database
         .customSelect(
-          'SELECT name, starts_on, ends_on FROM ${_parent(key.kind)} WHERE id = ?',
+          'SELECT name, starts_on, ends_on FROM ${_database.goalTableName(key.kind)} WHERE id = ?',
           variables: [Variable(key.id)],
         )
         .getSingleOrNull();
@@ -195,13 +216,6 @@ class DriftGoalLibrary implements GoalLibrary {
       throw ArgumentError('An entry is dated after the closing date.');
     }
   }
-
-  String _parent(GoalKind kind) => switch (kind) {
-    GoalKind.cumulative => 'goals',
-    GoalKind.habit => 'daily_habits',
-    GoalKind.manual => 'manual_goals',
-    GoalKind.latest => 'latest_value_goals',
-  };
 
   (String, String) _records(GoalKind kind) => switch (kind) {
     GoalKind.cumulative => ('contributions', 'goal_id'),

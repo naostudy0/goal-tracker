@@ -3510,6 +3510,1369 @@ class GoalProfilesCompanion extends UpdateCompanion<StoredGoalProfile> {
   }
 }
 
+class $JournalFieldsTable extends JournalFields
+    with TableInfo<$JournalFieldsTable, StoredJournalField> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalFieldsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fieldKindMeta = const VerificationMeta(
+    'fieldKind',
+  );
+  @override
+  late final GeneratedColumn<String> fieldKind = GeneratedColumn<String>(
+    'field_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitMeta = const VerificationMeta('unit');
+  @override
+  late final GeneratedColumn<String> unit = GeneratedColumn<String>(
+    'unit',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _retiredOnMeta = const VerificationMeta(
+    'retiredOn',
+  );
+  @override
+  late final GeneratedColumn<String> retiredOn = GeneratedColumn<String>(
+    'retired_on',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    goalId,
+    fieldKind,
+    label,
+    unit,
+    retiredOn,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_fields';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredJournalField> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('field_kind')) {
+      context.handle(
+        _fieldKindMeta,
+        fieldKind.isAcceptableOrUnknown(data['field_kind']!, _fieldKindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldKindMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('unit')) {
+      context.handle(
+        _unitMeta,
+        unit.isAcceptableOrUnknown(data['unit']!, _unitMeta),
+      );
+    }
+    if (data.containsKey('retired_on')) {
+      context.handle(
+        _retiredOnMeta,
+        retiredOn.isAcceptableOrUnknown(data['retired_on']!, _retiredOnMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {kind, goalId, id},
+  ];
+  @override
+  StoredJournalField map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredJournalField(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      fieldKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}field_kind'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      unit: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit'],
+      ),
+      retiredOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}retired_on'],
+      ),
+    );
+  }
+
+  @override
+  $JournalFieldsTable createAlias(String alias) {
+    return $JournalFieldsTable(attachedDatabase, alias);
+  }
+}
+
+class StoredJournalField extends DataClass
+    implements Insertable<StoredJournalField> {
+  final int id;
+  final String kind;
+  final int goalId;
+  final String fieldKind;
+  final String label;
+  final String? unit;
+  final String? retiredOn;
+  const StoredJournalField({
+    required this.id,
+    required this.kind,
+    required this.goalId,
+    required this.fieldKind,
+    required this.label,
+    this.unit,
+    this.retiredOn,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['goal_id'] = Variable<int>(goalId);
+    map['field_kind'] = Variable<String>(fieldKind);
+    map['label'] = Variable<String>(label);
+    if (!nullToAbsent || unit != null) {
+      map['unit'] = Variable<String>(unit);
+    }
+    if (!nullToAbsent || retiredOn != null) {
+      map['retired_on'] = Variable<String>(retiredOn);
+    }
+    return map;
+  }
+
+  JournalFieldsCompanion toCompanion(bool nullToAbsent) {
+    return JournalFieldsCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      goalId: Value(goalId),
+      fieldKind: Value(fieldKind),
+      label: Value(label),
+      unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
+      retiredOn: retiredOn == null && nullToAbsent
+          ? const Value.absent()
+          : Value(retiredOn),
+    );
+  }
+
+  factory StoredJournalField.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredJournalField(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      fieldKind: serializer.fromJson<String>(json['fieldKind']),
+      label: serializer.fromJson<String>(json['label']),
+      unit: serializer.fromJson<String?>(json['unit']),
+      retiredOn: serializer.fromJson<String?>(json['retiredOn']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'goalId': serializer.toJson<int>(goalId),
+      'fieldKind': serializer.toJson<String>(fieldKind),
+      'label': serializer.toJson<String>(label),
+      'unit': serializer.toJson<String?>(unit),
+      'retiredOn': serializer.toJson<String?>(retiredOn),
+    };
+  }
+
+  StoredJournalField copyWith({
+    int? id,
+    String? kind,
+    int? goalId,
+    String? fieldKind,
+    String? label,
+    Value<String?> unit = const Value.absent(),
+    Value<String?> retiredOn = const Value.absent(),
+  }) => StoredJournalField(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    goalId: goalId ?? this.goalId,
+    fieldKind: fieldKind ?? this.fieldKind,
+    label: label ?? this.label,
+    unit: unit.present ? unit.value : this.unit,
+    retiredOn: retiredOn.present ? retiredOn.value : this.retiredOn,
+  );
+  StoredJournalField copyWithCompanion(JournalFieldsCompanion data) {
+    return StoredJournalField(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      fieldKind: data.fieldKind.present ? data.fieldKind.value : this.fieldKind,
+      label: data.label.present ? data.label.value : this.label,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      retiredOn: data.retiredOn.present ? data.retiredOn.value : this.retiredOn,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredJournalField(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('fieldKind: $fieldKind, ')
+          ..write('label: $label, ')
+          ..write('unit: $unit, ')
+          ..write('retiredOn: $retiredOn')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, kind, goalId, fieldKind, label, unit, retiredOn);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredJournalField &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.goalId == this.goalId &&
+          other.fieldKind == this.fieldKind &&
+          other.label == this.label &&
+          other.unit == this.unit &&
+          other.retiredOn == this.retiredOn);
+}
+
+class JournalFieldsCompanion extends UpdateCompanion<StoredJournalField> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<int> goalId;
+  final Value<String> fieldKind;
+  final Value<String> label;
+  final Value<String?> unit;
+  final Value<String?> retiredOn;
+  const JournalFieldsCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.fieldKind = const Value.absent(),
+    this.label = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.retiredOn = const Value.absent(),
+  });
+  JournalFieldsCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required int goalId,
+    required String fieldKind,
+    required String label,
+    this.unit = const Value.absent(),
+    this.retiredOn = const Value.absent(),
+  }) : kind = Value(kind),
+       goalId = Value(goalId),
+       fieldKind = Value(fieldKind),
+       label = Value(label);
+  static Insertable<StoredJournalField> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<int>? goalId,
+    Expression<String>? fieldKind,
+    Expression<String>? label,
+    Expression<String>? unit,
+    Expression<String>? retiredOn,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (goalId != null) 'goal_id': goalId,
+      if (fieldKind != null) 'field_kind': fieldKind,
+      if (label != null) 'label': label,
+      if (unit != null) 'unit': unit,
+      if (retiredOn != null) 'retired_on': retiredOn,
+    });
+  }
+
+  JournalFieldsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<int>? goalId,
+    Value<String>? fieldKind,
+    Value<String>? label,
+    Value<String?>? unit,
+    Value<String?>? retiredOn,
+  }) {
+    return JournalFieldsCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      goalId: goalId ?? this.goalId,
+      fieldKind: fieldKind ?? this.fieldKind,
+      label: label ?? this.label,
+      unit: unit ?? this.unit,
+      retiredOn: retiredOn ?? this.retiredOn,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (fieldKind.present) {
+      map['field_kind'] = Variable<String>(fieldKind.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (retiredOn.present) {
+      map['retired_on'] = Variable<String>(retiredOn.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalFieldsCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('fieldKind: $fieldKind, ')
+          ..write('label: $label, ')
+          ..write('unit: $unit, ')
+          ..write('retiredOn: $retiredOn')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalEntriesTable extends JournalEntries
+    with TableInfo<$JournalEntriesTable, StoredJournalEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dayMeta = const VerificationMeta('day');
+  @override
+  late final GeneratedColumn<String> day = GeneratedColumn<String>(
+    'day',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _recordedAtMicrosMeta = const VerificationMeta(
+    'recordedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> recordedAtMicros = GeneratedColumn<int>(
+    'recorded_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMicrosMeta = const VerificationMeta(
+    'updatedAtMicros',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtMicros = GeneratedColumn<int>(
+    'updated_at_micros',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    goalId,
+    day,
+    recordedAtMicros,
+    updatedAtMicros,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredJournalEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('day')) {
+      context.handle(
+        _dayMeta,
+        day.isAcceptableOrUnknown(data['day']!, _dayMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dayMeta);
+    }
+    if (data.containsKey('recorded_at_micros')) {
+      context.handle(
+        _recordedAtMicrosMeta,
+        recordedAtMicros.isAcceptableOrUnknown(
+          data['recorded_at_micros']!,
+          _recordedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recordedAtMicrosMeta);
+    }
+    if (data.containsKey('updated_at_micros')) {
+      context.handle(
+        _updatedAtMicrosMeta,
+        updatedAtMicros.isAcceptableOrUnknown(
+          data['updated_at_micros']!,
+          _updatedAtMicrosMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMicrosMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {kind, goalId, id},
+  ];
+  @override
+  StoredJournalEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredJournalEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      day: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}day'],
+      )!,
+      recordedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recorded_at_micros'],
+      )!,
+      updatedAtMicros: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_micros'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      ),
+    );
+  }
+
+  @override
+  $JournalEntriesTable createAlias(String alias) {
+    return $JournalEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredJournalEntry extends DataClass
+    implements Insertable<StoredJournalEntry> {
+  final int id;
+  final String kind;
+  final int goalId;
+  final String day;
+  final int recordedAtMicros;
+  final int updatedAtMicros;
+  final String? note;
+  const StoredJournalEntry({
+    required this.id,
+    required this.kind,
+    required this.goalId,
+    required this.day,
+    required this.recordedAtMicros,
+    required this.updatedAtMicros,
+    this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['kind'] = Variable<String>(kind);
+    map['goal_id'] = Variable<int>(goalId);
+    map['day'] = Variable<String>(day);
+    map['recorded_at_micros'] = Variable<int>(recordedAtMicros);
+    map['updated_at_micros'] = Variable<int>(updatedAtMicros);
+    if (!nullToAbsent || note != null) {
+      map['note'] = Variable<String>(note);
+    }
+    return map;
+  }
+
+  JournalEntriesCompanion toCompanion(bool nullToAbsent) {
+    return JournalEntriesCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      goalId: Value(goalId),
+      day: Value(day),
+      recordedAtMicros: Value(recordedAtMicros),
+      updatedAtMicros: Value(updatedAtMicros),
+      note: note == null && nullToAbsent ? const Value.absent() : Value(note),
+    );
+  }
+
+  factory StoredJournalEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredJournalEntry(
+      id: serializer.fromJson<int>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      day: serializer.fromJson<String>(json['day']),
+      recordedAtMicros: serializer.fromJson<int>(json['recordedAtMicros']),
+      updatedAtMicros: serializer.fromJson<int>(json['updatedAtMicros']),
+      note: serializer.fromJson<String?>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'kind': serializer.toJson<String>(kind),
+      'goalId': serializer.toJson<int>(goalId),
+      'day': serializer.toJson<String>(day),
+      'recordedAtMicros': serializer.toJson<int>(recordedAtMicros),
+      'updatedAtMicros': serializer.toJson<int>(updatedAtMicros),
+      'note': serializer.toJson<String?>(note),
+    };
+  }
+
+  StoredJournalEntry copyWith({
+    int? id,
+    String? kind,
+    int? goalId,
+    String? day,
+    int? recordedAtMicros,
+    int? updatedAtMicros,
+    Value<String?> note = const Value.absent(),
+  }) => StoredJournalEntry(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    goalId: goalId ?? this.goalId,
+    day: day ?? this.day,
+    recordedAtMicros: recordedAtMicros ?? this.recordedAtMicros,
+    updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
+    note: note.present ? note.value : this.note,
+  );
+  StoredJournalEntry copyWithCompanion(JournalEntriesCompanion data) {
+    return StoredJournalEntry(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      day: data.day.present ? data.day.value : this.day,
+      recordedAtMicros: data.recordedAtMicros.present
+          ? data.recordedAtMicros.value
+          : this.recordedAtMicros,
+      updatedAtMicros: data.updatedAtMicros.present
+          ? data.updatedAtMicros.value
+          : this.updatedAtMicros,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredJournalEntry(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('recordedAtMicros: $recordedAtMicros, ')
+          ..write('updatedAtMicros: $updatedAtMicros, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    goalId,
+    day,
+    recordedAtMicros,
+    updatedAtMicros,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredJournalEntry &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.goalId == this.goalId &&
+          other.day == this.day &&
+          other.recordedAtMicros == this.recordedAtMicros &&
+          other.updatedAtMicros == this.updatedAtMicros &&
+          other.note == this.note);
+}
+
+class JournalEntriesCompanion extends UpdateCompanion<StoredJournalEntry> {
+  final Value<int> id;
+  final Value<String> kind;
+  final Value<int> goalId;
+  final Value<String> day;
+  final Value<int> recordedAtMicros;
+  final Value<int> updatedAtMicros;
+  final Value<String?> note;
+  const JournalEntriesCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.day = const Value.absent(),
+    this.recordedAtMicros = const Value.absent(),
+    this.updatedAtMicros = const Value.absent(),
+    this.note = const Value.absent(),
+  });
+  JournalEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String kind,
+    required int goalId,
+    required String day,
+    required int recordedAtMicros,
+    required int updatedAtMicros,
+    this.note = const Value.absent(),
+  }) : kind = Value(kind),
+       goalId = Value(goalId),
+       day = Value(day),
+       recordedAtMicros = Value(recordedAtMicros),
+       updatedAtMicros = Value(updatedAtMicros);
+  static Insertable<StoredJournalEntry> custom({
+    Expression<int>? id,
+    Expression<String>? kind,
+    Expression<int>? goalId,
+    Expression<String>? day,
+    Expression<int>? recordedAtMicros,
+    Expression<int>? updatedAtMicros,
+    Expression<String>? note,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (goalId != null) 'goal_id': goalId,
+      if (day != null) 'day': day,
+      if (recordedAtMicros != null) 'recorded_at_micros': recordedAtMicros,
+      if (updatedAtMicros != null) 'updated_at_micros': updatedAtMicros,
+      if (note != null) 'note': note,
+    });
+  }
+
+  JournalEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? kind,
+    Value<int>? goalId,
+    Value<String>? day,
+    Value<int>? recordedAtMicros,
+    Value<int>? updatedAtMicros,
+    Value<String?>? note,
+  }) {
+    return JournalEntriesCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      goalId: goalId ?? this.goalId,
+      day: day ?? this.day,
+      recordedAtMicros: recordedAtMicros ?? this.recordedAtMicros,
+      updatedAtMicros: updatedAtMicros ?? this.updatedAtMicros,
+      note: note ?? this.note,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (day.present) {
+      map['day'] = Variable<String>(day.value);
+    }
+    if (recordedAtMicros.present) {
+      map['recorded_at_micros'] = Variable<int>(recordedAtMicros.value);
+    }
+    if (updatedAtMicros.present) {
+      map['updated_at_micros'] = Variable<int>(updatedAtMicros.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('day: $day, ')
+          ..write('recordedAtMicros: $recordedAtMicros, ')
+          ..write('updatedAtMicros: $updatedAtMicros, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalValuesTable extends JournalValues
+    with TableInfo<$JournalValuesTable, StoredJournalValue> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalValuesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _goalIdMeta = const VerificationMeta('goalId');
+  @override
+  late final GeneratedColumn<int> goalId = GeneratedColumn<int>(
+    'goal_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<int> entryId = GeneratedColumn<int>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fieldIdMeta = const VerificationMeta(
+    'fieldId',
+  );
+  @override
+  late final GeneratedColumn<int> fieldId = GeneratedColumn<int>(
+    'field_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<int> amount = GeneratedColumn<int>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _checkedMeta = const VerificationMeta(
+    'checked',
+  );
+  @override
+  late final GeneratedColumn<bool> checked = GeneratedColumn<bool>(
+    'checked',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("checked" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    kind,
+    goalId,
+    entryId,
+    fieldId,
+    amount,
+    checked,
+    body,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_values';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StoredJournalValue> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('goal_id')) {
+      context.handle(
+        _goalIdMeta,
+        goalId.isAcceptableOrUnknown(data['goal_id']!, _goalIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_goalIdMeta);
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('field_id')) {
+      context.handle(
+        _fieldIdMeta,
+        fieldId.isAcceptableOrUnknown(data['field_id']!, _fieldIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fieldIdMeta);
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('checked')) {
+      context.handle(
+        _checkedMeta,
+        checked.isAcceptableOrUnknown(data['checked']!, _checkedMeta),
+      );
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {entryId, fieldId};
+  @override
+  StoredJournalValue map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StoredJournalValue(
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      goalId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}goal_id'],
+      )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      fieldId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}field_id'],
+      )!,
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount'],
+      ),
+      checked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}checked'],
+      ),
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      ),
+    );
+  }
+
+  @override
+  $JournalValuesTable createAlias(String alias) {
+    return $JournalValuesTable(attachedDatabase, alias);
+  }
+}
+
+class StoredJournalValue extends DataClass
+    implements Insertable<StoredJournalValue> {
+  final String kind;
+  final int goalId;
+  final int entryId;
+  final int fieldId;
+  final int? amount;
+  final bool? checked;
+  final String? body;
+  const StoredJournalValue({
+    required this.kind,
+    required this.goalId,
+    required this.entryId,
+    required this.fieldId,
+    this.amount,
+    this.checked,
+    this.body,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['kind'] = Variable<String>(kind);
+    map['goal_id'] = Variable<int>(goalId);
+    map['entry_id'] = Variable<int>(entryId);
+    map['field_id'] = Variable<int>(fieldId);
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<int>(amount);
+    }
+    if (!nullToAbsent || checked != null) {
+      map['checked'] = Variable<bool>(checked);
+    }
+    if (!nullToAbsent || body != null) {
+      map['body'] = Variable<String>(body);
+    }
+    return map;
+  }
+
+  JournalValuesCompanion toCompanion(bool nullToAbsent) {
+    return JournalValuesCompanion(
+      kind: Value(kind),
+      goalId: Value(goalId),
+      entryId: Value(entryId),
+      fieldId: Value(fieldId),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      checked: checked == null && nullToAbsent
+          ? const Value.absent()
+          : Value(checked),
+      body: body == null && nullToAbsent ? const Value.absent() : Value(body),
+    );
+  }
+
+  factory StoredJournalValue.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StoredJournalValue(
+      kind: serializer.fromJson<String>(json['kind']),
+      goalId: serializer.fromJson<int>(json['goalId']),
+      entryId: serializer.fromJson<int>(json['entryId']),
+      fieldId: serializer.fromJson<int>(json['fieldId']),
+      amount: serializer.fromJson<int?>(json['amount']),
+      checked: serializer.fromJson<bool?>(json['checked']),
+      body: serializer.fromJson<String?>(json['body']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'kind': serializer.toJson<String>(kind),
+      'goalId': serializer.toJson<int>(goalId),
+      'entryId': serializer.toJson<int>(entryId),
+      'fieldId': serializer.toJson<int>(fieldId),
+      'amount': serializer.toJson<int?>(amount),
+      'checked': serializer.toJson<bool?>(checked),
+      'body': serializer.toJson<String?>(body),
+    };
+  }
+
+  StoredJournalValue copyWith({
+    String? kind,
+    int? goalId,
+    int? entryId,
+    int? fieldId,
+    Value<int?> amount = const Value.absent(),
+    Value<bool?> checked = const Value.absent(),
+    Value<String?> body = const Value.absent(),
+  }) => StoredJournalValue(
+    kind: kind ?? this.kind,
+    goalId: goalId ?? this.goalId,
+    entryId: entryId ?? this.entryId,
+    fieldId: fieldId ?? this.fieldId,
+    amount: amount.present ? amount.value : this.amount,
+    checked: checked.present ? checked.value : this.checked,
+    body: body.present ? body.value : this.body,
+  );
+  StoredJournalValue copyWithCompanion(JournalValuesCompanion data) {
+    return StoredJournalValue(
+      kind: data.kind.present ? data.kind.value : this.kind,
+      goalId: data.goalId.present ? data.goalId.value : this.goalId,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      fieldId: data.fieldId.present ? data.fieldId.value : this.fieldId,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      checked: data.checked.present ? data.checked.value : this.checked,
+      body: data.body.present ? data.body.value : this.body,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StoredJournalValue(')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('entryId: $entryId, ')
+          ..write('fieldId: $fieldId, ')
+          ..write('amount: $amount, ')
+          ..write('checked: $checked, ')
+          ..write('body: $body')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(kind, goalId, entryId, fieldId, amount, checked, body);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StoredJournalValue &&
+          other.kind == this.kind &&
+          other.goalId == this.goalId &&
+          other.entryId == this.entryId &&
+          other.fieldId == this.fieldId &&
+          other.amount == this.amount &&
+          other.checked == this.checked &&
+          other.body == this.body);
+}
+
+class JournalValuesCompanion extends UpdateCompanion<StoredJournalValue> {
+  final Value<String> kind;
+  final Value<int> goalId;
+  final Value<int> entryId;
+  final Value<int> fieldId;
+  final Value<int?> amount;
+  final Value<bool?> checked;
+  final Value<String?> body;
+  final Value<int> rowid;
+  const JournalValuesCompanion({
+    this.kind = const Value.absent(),
+    this.goalId = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.fieldId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.checked = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalValuesCompanion.insert({
+    required String kind,
+    required int goalId,
+    required int entryId,
+    required int fieldId,
+    this.amount = const Value.absent(),
+    this.checked = const Value.absent(),
+    this.body = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : kind = Value(kind),
+       goalId = Value(goalId),
+       entryId = Value(entryId),
+       fieldId = Value(fieldId);
+  static Insertable<StoredJournalValue> custom({
+    Expression<String>? kind,
+    Expression<int>? goalId,
+    Expression<int>? entryId,
+    Expression<int>? fieldId,
+    Expression<int>? amount,
+    Expression<bool>? checked,
+    Expression<String>? body,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (kind != null) 'kind': kind,
+      if (goalId != null) 'goal_id': goalId,
+      if (entryId != null) 'entry_id': entryId,
+      if (fieldId != null) 'field_id': fieldId,
+      if (amount != null) 'amount': amount,
+      if (checked != null) 'checked': checked,
+      if (body != null) 'body': body,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalValuesCompanion copyWith({
+    Value<String>? kind,
+    Value<int>? goalId,
+    Value<int>? entryId,
+    Value<int>? fieldId,
+    Value<int?>? amount,
+    Value<bool?>? checked,
+    Value<String?>? body,
+    Value<int>? rowid,
+  }) {
+    return JournalValuesCompanion(
+      kind: kind ?? this.kind,
+      goalId: goalId ?? this.goalId,
+      entryId: entryId ?? this.entryId,
+      fieldId: fieldId ?? this.fieldId,
+      amount: amount ?? this.amount,
+      checked: checked ?? this.checked,
+      body: body ?? this.body,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (goalId.present) {
+      map['goal_id'] = Variable<int>(goalId.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<int>(entryId.value);
+    }
+    if (fieldId.present) {
+      map['field_id'] = Variable<int>(fieldId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<int>(amount.value);
+    }
+    if (checked.present) {
+      map['checked'] = Variable<bool>(checked.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalValuesCompanion(')
+          ..write('kind: $kind, ')
+          ..write('goalId: $goalId, ')
+          ..write('entryId: $entryId, ')
+          ..write('fieldId: $fieldId, ')
+          ..write('amount: $amount, ')
+          ..write('checked: $checked, ')
+          ..write('body: $body, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$GoalDatabase extends GeneratedDatabase {
   _$GoalDatabase(QueryExecutor e) : super(e);
   $GoalDatabaseManager get managers => $GoalDatabaseManager(this);
@@ -3529,6 +4892,9 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
   );
   late final $MeasurementsTable measurements = $MeasurementsTable(this);
   late final $GoalProfilesTable goalProfiles = $GoalProfilesTable(this);
+  late final $JournalFieldsTable journalFields = $JournalFieldsTable(this);
+  late final $JournalEntriesTable journalEntries = $JournalEntriesTable(this);
+  late final $JournalValuesTable journalValues = $JournalValuesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3544,6 +4910,9 @@ abstract class _$GoalDatabase extends GeneratedDatabase {
     latestValueGoals,
     measurements,
     goalProfiles,
+    journalFields,
+    journalEntries,
+    journalValues,
   ];
 }
 
@@ -6656,6 +8025,757 @@ typedef $$GoalProfilesTableProcessedTableManager =
       StoredGoalProfile,
       PrefetchHooks Function()
     >;
+typedef $$JournalFieldsTableCreateCompanionBuilder =
+    JournalFieldsCompanion Function({
+      Value<int> id,
+      required String kind,
+      required int goalId,
+      required String fieldKind,
+      required String label,
+      Value<String?> unit,
+      Value<String?> retiredOn,
+    });
+typedef $$JournalFieldsTableUpdateCompanionBuilder =
+    JournalFieldsCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<int> goalId,
+      Value<String> fieldKind,
+      Value<String> label,
+      Value<String?> unit,
+      Value<String?> retiredOn,
+    });
+
+class $$JournalFieldsTableFilterComposer
+    extends Composer<_$GoalDatabase, $JournalFieldsTable> {
+  $$JournalFieldsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fieldKind => $composableBuilder(
+    column: $table.fieldKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get retiredOn => $composableBuilder(
+    column: $table.retiredOn,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$JournalFieldsTableOrderingComposer
+    extends Composer<_$GoalDatabase, $JournalFieldsTable> {
+  $$JournalFieldsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fieldKind => $composableBuilder(
+    column: $table.fieldKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unit => $composableBuilder(
+    column: $table.unit,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get retiredOn => $composableBuilder(
+    column: $table.retiredOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$JournalFieldsTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $JournalFieldsTable> {
+  $$JournalFieldsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get goalId =>
+      $composableBuilder(column: $table.goalId, builder: (column) => column);
+
+  GeneratedColumn<String> get fieldKind =>
+      $composableBuilder(column: $table.fieldKind, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get unit =>
+      $composableBuilder(column: $table.unit, builder: (column) => column);
+
+  GeneratedColumn<String> get retiredOn =>
+      $composableBuilder(column: $table.retiredOn, builder: (column) => column);
+}
+
+class $$JournalFieldsTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $JournalFieldsTable,
+          StoredJournalField,
+          $$JournalFieldsTableFilterComposer,
+          $$JournalFieldsTableOrderingComposer,
+          $$JournalFieldsTableAnnotationComposer,
+          $$JournalFieldsTableCreateCompanionBuilder,
+          $$JournalFieldsTableUpdateCompanionBuilder,
+          (
+            StoredJournalField,
+            BaseReferences<
+              _$GoalDatabase,
+              $JournalFieldsTable,
+              StoredJournalField
+            >,
+          ),
+          StoredJournalField,
+          PrefetchHooks Function()
+        > {
+  $$JournalFieldsTableTableManager(_$GoalDatabase db, $JournalFieldsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalFieldsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalFieldsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JournalFieldsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<String> fieldKind = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<String?> unit = const Value.absent(),
+                Value<String?> retiredOn = const Value.absent(),
+              }) => JournalFieldsCompanion(
+                id: id,
+                kind: kind,
+                goalId: goalId,
+                fieldKind: fieldKind,
+                label: label,
+                unit: unit,
+                retiredOn: retiredOn,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required int goalId,
+                required String fieldKind,
+                required String label,
+                Value<String?> unit = const Value.absent(),
+                Value<String?> retiredOn = const Value.absent(),
+              }) => JournalFieldsCompanion.insert(
+                id: id,
+                kind: kind,
+                goalId: goalId,
+                fieldKind: fieldKind,
+                label: label,
+                unit: unit,
+                retiredOn: retiredOn,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalFieldsTable, StoredJournalField>(table),
+                  BaseReferences<
+                    _$GoalDatabase,
+                    $JournalFieldsTable,
+                    StoredJournalField
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JournalFieldsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $JournalFieldsTable,
+      StoredJournalField,
+      $$JournalFieldsTableFilterComposer,
+      $$JournalFieldsTableOrderingComposer,
+      $$JournalFieldsTableAnnotationComposer,
+      $$JournalFieldsTableCreateCompanionBuilder,
+      $$JournalFieldsTableUpdateCompanionBuilder,
+      (
+        StoredJournalField,
+        BaseReferences<_$GoalDatabase, $JournalFieldsTable, StoredJournalField>,
+      ),
+      StoredJournalField,
+      PrefetchHooks Function()
+    >;
+typedef $$JournalEntriesTableCreateCompanionBuilder =
+    JournalEntriesCompanion Function({
+      Value<int> id,
+      required String kind,
+      required int goalId,
+      required String day,
+      required int recordedAtMicros,
+      required int updatedAtMicros,
+      Value<String?> note,
+    });
+typedef $$JournalEntriesTableUpdateCompanionBuilder =
+    JournalEntriesCompanion Function({
+      Value<int> id,
+      Value<String> kind,
+      Value<int> goalId,
+      Value<String> day,
+      Value<int> recordedAtMicros,
+      Value<int> updatedAtMicros,
+      Value<String?> note,
+    });
+
+class $$JournalEntriesTableFilterComposer
+    extends Composer<_$GoalDatabase, $JournalEntriesTable> {
+  $$JournalEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordedAtMicros => $composableBuilder(
+    column: $table.recordedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$JournalEntriesTableOrderingComposer
+    extends Composer<_$GoalDatabase, $JournalEntriesTable> {
+  $$JournalEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get day => $composableBuilder(
+    column: $table.day,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordedAtMicros => $composableBuilder(
+    column: $table.recordedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get note => $composableBuilder(
+    column: $table.note,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$JournalEntriesTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $JournalEntriesTable> {
+  $$JournalEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get goalId =>
+      $composableBuilder(column: $table.goalId, builder: (column) => column);
+
+  GeneratedColumn<String> get day =>
+      $composableBuilder(column: $table.day, builder: (column) => column);
+
+  GeneratedColumn<int> get recordedAtMicros => $composableBuilder(
+    column: $table.recordedAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get updatedAtMicros => $composableBuilder(
+    column: $table.updatedAtMicros,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get note =>
+      $composableBuilder(column: $table.note, builder: (column) => column);
+}
+
+class $$JournalEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $JournalEntriesTable,
+          StoredJournalEntry,
+          $$JournalEntriesTableFilterComposer,
+          $$JournalEntriesTableOrderingComposer,
+          $$JournalEntriesTableAnnotationComposer,
+          $$JournalEntriesTableCreateCompanionBuilder,
+          $$JournalEntriesTableUpdateCompanionBuilder,
+          (
+            StoredJournalEntry,
+            BaseReferences<
+              _$GoalDatabase,
+              $JournalEntriesTable,
+              StoredJournalEntry
+            >,
+          ),
+          StoredJournalEntry,
+          PrefetchHooks Function()
+        > {
+  $$JournalEntriesTableTableManager(
+    _$GoalDatabase db,
+    $JournalEntriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JournalEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<String> day = const Value.absent(),
+                Value<int> recordedAtMicros = const Value.absent(),
+                Value<int> updatedAtMicros = const Value.absent(),
+                Value<String?> note = const Value.absent(),
+              }) => JournalEntriesCompanion(
+                id: id,
+                kind: kind,
+                goalId: goalId,
+                day: day,
+                recordedAtMicros: recordedAtMicros,
+                updatedAtMicros: updatedAtMicros,
+                note: note,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String kind,
+                required int goalId,
+                required String day,
+                required int recordedAtMicros,
+                required int updatedAtMicros,
+                Value<String?> note = const Value.absent(),
+              }) => JournalEntriesCompanion.insert(
+                id: id,
+                kind: kind,
+                goalId: goalId,
+                day: day,
+                recordedAtMicros: recordedAtMicros,
+                updatedAtMicros: updatedAtMicros,
+                note: note,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalEntriesTable, StoredJournalEntry>(table),
+                  BaseReferences<
+                    _$GoalDatabase,
+                    $JournalEntriesTable,
+                    StoredJournalEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JournalEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $JournalEntriesTable,
+      StoredJournalEntry,
+      $$JournalEntriesTableFilterComposer,
+      $$JournalEntriesTableOrderingComposer,
+      $$JournalEntriesTableAnnotationComposer,
+      $$JournalEntriesTableCreateCompanionBuilder,
+      $$JournalEntriesTableUpdateCompanionBuilder,
+      (
+        StoredJournalEntry,
+        BaseReferences<
+          _$GoalDatabase,
+          $JournalEntriesTable,
+          StoredJournalEntry
+        >,
+      ),
+      StoredJournalEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$JournalValuesTableCreateCompanionBuilder =
+    JournalValuesCompanion Function({
+      required String kind,
+      required int goalId,
+      required int entryId,
+      required int fieldId,
+      Value<int?> amount,
+      Value<bool?> checked,
+      Value<String?> body,
+      Value<int> rowid,
+    });
+typedef $$JournalValuesTableUpdateCompanionBuilder =
+    JournalValuesCompanion Function({
+      Value<String> kind,
+      Value<int> goalId,
+      Value<int> entryId,
+      Value<int> fieldId,
+      Value<int?> amount,
+      Value<bool?> checked,
+      Value<String?> body,
+      Value<int> rowid,
+    });
+
+class $$JournalValuesTableFilterComposer
+    extends Composer<_$GoalDatabase, $JournalValuesTable> {
+  $$JournalValuesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fieldId => $composableBuilder(
+    column: $table.fieldId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get checked => $composableBuilder(
+    column: $table.checked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$JournalValuesTableOrderingComposer
+    extends Composer<_$GoalDatabase, $JournalValuesTable> {
+  $$JournalValuesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get goalId => $composableBuilder(
+    column: $table.goalId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get entryId => $composableBuilder(
+    column: $table.entryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fieldId => $composableBuilder(
+    column: $table.fieldId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get checked => $composableBuilder(
+    column: $table.checked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$JournalValuesTableAnnotationComposer
+    extends Composer<_$GoalDatabase, $JournalValuesTable> {
+  $$JournalValuesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<int> get goalId =>
+      $composableBuilder(column: $table.goalId, builder: (column) => column);
+
+  GeneratedColumn<int> get entryId =>
+      $composableBuilder(column: $table.entryId, builder: (column) => column);
+
+  GeneratedColumn<int> get fieldId =>
+      $composableBuilder(column: $table.fieldId, builder: (column) => column);
+
+  GeneratedColumn<int> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<bool> get checked =>
+      $composableBuilder(column: $table.checked, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+}
+
+class $$JournalValuesTableTableManager
+    extends
+        RootTableManager<
+          _$GoalDatabase,
+          $JournalValuesTable,
+          StoredJournalValue,
+          $$JournalValuesTableFilterComposer,
+          $$JournalValuesTableOrderingComposer,
+          $$JournalValuesTableAnnotationComposer,
+          $$JournalValuesTableCreateCompanionBuilder,
+          $$JournalValuesTableUpdateCompanionBuilder,
+          (
+            StoredJournalValue,
+            BaseReferences<
+              _$GoalDatabase,
+              $JournalValuesTable,
+              StoredJournalValue
+            >,
+          ),
+          StoredJournalValue,
+          PrefetchHooks Function()
+        > {
+  $$JournalValuesTableTableManager(_$GoalDatabase db, $JournalValuesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalValuesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalValuesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JournalValuesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> kind = const Value.absent(),
+                Value<int> goalId = const Value.absent(),
+                Value<int> entryId = const Value.absent(),
+                Value<int> fieldId = const Value.absent(),
+                Value<int?> amount = const Value.absent(),
+                Value<bool?> checked = const Value.absent(),
+                Value<String?> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalValuesCompanion(
+                kind: kind,
+                goalId: goalId,
+                entryId: entryId,
+                fieldId: fieldId,
+                amount: amount,
+                checked: checked,
+                body: body,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String kind,
+                required int goalId,
+                required int entryId,
+                required int fieldId,
+                Value<int?> amount = const Value.absent(),
+                Value<bool?> checked = const Value.absent(),
+                Value<String?> body = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalValuesCompanion.insert(
+                kind: kind,
+                goalId: goalId,
+                entryId: entryId,
+                fieldId: fieldId,
+                amount: amount,
+                checked: checked,
+                body: body,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalValuesTable, StoredJournalValue>(table),
+                  BaseReferences<
+                    _$GoalDatabase,
+                    $JournalValuesTable,
+                    StoredJournalValue
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JournalValuesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$GoalDatabase,
+      $JournalValuesTable,
+      StoredJournalValue,
+      $$JournalValuesTableFilterComposer,
+      $$JournalValuesTableOrderingComposer,
+      $$JournalValuesTableAnnotationComposer,
+      $$JournalValuesTableCreateCompanionBuilder,
+      $$JournalValuesTableUpdateCompanionBuilder,
+      (
+        StoredJournalValue,
+        BaseReferences<_$GoalDatabase, $JournalValuesTable, StoredJournalValue>,
+      ),
+      StoredJournalValue,
+      PrefetchHooks Function()
+    >;
 
 class $GoalDatabaseManager {
   final _$GoalDatabase _db;
@@ -6680,4 +8800,10 @@ class $GoalDatabaseManager {
       $$MeasurementsTableTableManager(_db, _db.measurements);
   $$GoalProfilesTableTableManager get goalProfiles =>
       $$GoalProfilesTableTableManager(_db, _db.goalProfiles);
+  $$JournalFieldsTableTableManager get journalFields =>
+      $$JournalFieldsTableTableManager(_db, _db.journalFields);
+  $$JournalEntriesTableTableManager get journalEntries =>
+      $$JournalEntriesTableTableManager(_db, _db.journalEntries);
+  $$JournalValuesTableTableManager get journalValues =>
+      $$JournalValuesTableTableManager(_db, _db.journalValues);
 }

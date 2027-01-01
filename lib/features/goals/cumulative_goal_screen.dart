@@ -9,12 +9,14 @@ import '../../domain/daily_habit_repository.dart';
 import '../../domain/manual_goal_repository.dart';
 import '../../domain/latest_value_repository.dart';
 import '../../domain/goal_library.dart';
+import '../../domain/goal_journal.dart';
 import '../backup/cumulative_backup_screen.dart';
 import '../habits/daily_habit_form.dart';
 import '../habits/daily_habit_views.dart';
 import '../manual/manual_goal_screen.dart';
 import '../latest/latest_value_screen.dart';
 import '../library/goal_library_view.dart';
+import '../journal/goal_journal_screen.dart';
 import 'contribution_editor.dart';
 import 'cumulative_history_screen.dart';
 import 'cumulative_remaining_chart.dart';
@@ -27,6 +29,7 @@ class CumulativeGoalScreen extends StatefulWidget {
     required this.manualRepository,
     required this.latestRepository,
     required this.library,
+    this.journalRepository,
     required this.today,
     required this.backupFiles,
   });
@@ -36,6 +39,7 @@ class CumulativeGoalScreen extends StatefulWidget {
   final ManualGoalRepository manualRepository;
   final LatestValueRepository latestRepository;
   final GoalLibrary library;
+  final GoalJournalRepository? journalRepository;
   final DateTime Function() today;
   final BackupFiles backupFiles;
 
@@ -437,6 +441,22 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                       today: widget.today,
                       year: _year,
                       changeYear: (year) => setState(() => _year = year),
+                      openJournal: widget.journalRepository == null
+                          ? null
+                          : (entry) async {
+                              await Navigator.push<void>(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => GoalJournalScreen(
+                                    goal: entry,
+                                    repository: widget.journalRepository!,
+                                    today: widget.today,
+                                    referenceDay: _referenceDay,
+                                  ),
+                                ),
+                              );
+                              if (mounted) _reload();
+                            },
                       summary: (entry) {
                         if (entry.key.kind != GoalKind.cumulative) return null;
                         final goal = allGoals

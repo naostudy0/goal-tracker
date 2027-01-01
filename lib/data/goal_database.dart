@@ -104,6 +104,69 @@ class GoalProfiles extends Table {
   Set<Column> get primaryKey => {kind, goalId};
 }
 
+@DataClassName('StoredJournalField')
+class JournalFields extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => text()();
+  IntColumn get goalId => integer()();
+  TextColumn get fieldKind => text()();
+  TextColumn get label => text()();
+  TextColumn get unit => text().nullable()();
+  TextColumn get retiredOn => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {kind, goalId, id},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (kind, goal_id) REFERENCES goal_profiles (kind, goal_id) ON DELETE CASCADE',
+  ];
+}
+
+@DataClassName('StoredJournalEntry')
+class JournalEntries extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get kind => text()();
+  IntColumn get goalId => integer()();
+  TextColumn get day => text()();
+  IntColumn get recordedAtMicros => integer()();
+  IntColumn get updatedAtMicros => integer()();
+  TextColumn get note => text().nullable()();
+
+  @override
+  List<Set<Column>> get uniqueKeys => [
+    {kind, goalId, id},
+  ];
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (kind, goal_id) REFERENCES goal_profiles (kind, goal_id) ON DELETE CASCADE',
+  ];
+}
+
+@DataClassName('StoredJournalValue')
+class JournalValues extends Table {
+  TextColumn get kind => text()();
+  IntColumn get goalId => integer()();
+  IntColumn get entryId => integer()();
+  IntColumn get fieldId => integer()();
+  IntColumn get amount => integer().nullable()();
+  BoolColumn get checked => boolean().nullable()();
+  TextColumn get body => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {entryId, fieldId};
+
+  @override
+  List<String> get customConstraints => [
+    'FOREIGN KEY (kind, goal_id, entry_id) REFERENCES journal_entries (kind, goal_id, id) ON DELETE CASCADE',
+    'FOREIGN KEY (kind, goal_id, field_id) REFERENCES journal_fields (kind, goal_id, id) ON DELETE CASCADE',
+    'CHECK ((amount IS NOT NULL) + (checked IS NOT NULL) + (body IS NOT NULL) = 1)',
+  ];
+}
+
 @DriftDatabase(
   tables: [
     Goals,
@@ -116,13 +179,16 @@ class GoalProfiles extends Table {
     LatestValueGoals,
     Measurements,
     GoalProfiles,
+    JournalFields,
+    JournalEntries,
+    JournalValues,
   ],
 )
 class GoalDatabase extends _$GoalDatabase {
   GoalDatabase(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -141,9 +207,21 @@ class GoalDatabase extends _$GoalDatabase {
         await migrator.createTable(measurements);
       }
       if (from < 6) await migrator.createTable(goalProfiles);
+      if (from < 7) {
+        await migrator.createTable(journalFields);
+        await migrator.createTable(journalEntries);
+        await migrator.createTable(journalValues);
+      }
     }),
     beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
   );
+
+  String goalTableName(GoalKind kind) => switch (kind) {
+    GoalKind.cumulative => goals.actualTableName,
+    GoalKind.habit => dailyHabits.actualTableName,
+    GoalKind.manual => manualGoals.actualTableName,
+    GoalKind.latest => latestValueGoals.actualTableName,
+  };
 
   Future<void> requireOpenGoal(GoalKind kind, int id) async {
     final profile =

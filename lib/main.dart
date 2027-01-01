@@ -5,6 +5,7 @@ import 'app/goal_tracker_app.dart';
 import 'data/daily_habit_repository.dart';
 import 'data/goal_database.dart';
 import 'data/goal_library.dart';
+import 'data/goal_journal_repository.dart';
 import 'data/manual_goal_repository.dart';
 import 'data/latest_value_repository.dart';
 
@@ -18,6 +19,7 @@ void main() {
       manualRepository: DriftManualGoalRepository(database),
       latestRepository: DriftLatestValueRepository(database),
       library: DriftGoalLibrary(database),
+      journalRepository: DriftGoalJournalRepository(database),
       today: DateTime.now,
     ),
   );

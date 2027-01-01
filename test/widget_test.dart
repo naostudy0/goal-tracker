@@ -142,6 +142,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('最初の目標を作る'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('累積'));
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'スクワット');
     await tester.enterText(find.byType(TextFormField).at(1), '100');
     await tester.tap(find.text('保存'));
@@ -176,7 +178,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final day = DateTime(2027, 1, 1);
+    final day = DateTime(2027, 1, 3);
     final repository = FakeCumulativeGoalRepository([
       CumulativeGoal(name: 'スクワット', target: 100, startsOn: day),
     ]);
@@ -191,11 +193,31 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('目標を追加'));
+    await tester.tap(find.text('目標'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('目標を追加'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('累積'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('開始日 '));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('2'));
+    await tester.pumpAndSettle();
+    final dates = MaterialLocalizations.of(
+      tester.element(find.byType(DatePickerDialog)),
+    );
+    await tester.tap(find.text(dates.okButtonLabel));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), '腕立て伏せ');
     await tester.enterText(find.byType(TextFormField).at(1), '40');
     await tester.tap(find.text('保存'));
+    await tester.pumpAndSettle();
+
+    expect(
+      (await repository.loadAll()).last.goal.startsOn,
+      DateTime.utc(2027, 1, 2),
+    );
+    await tester.tap(find.text('ホーム'));
     await tester.pumpAndSettle();
 
     final otherCard = find.ancestor(

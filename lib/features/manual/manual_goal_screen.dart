@@ -51,12 +51,14 @@ class ManualGoalCard extends StatelessWidget {
     required this.day,
     required this.onRecord,
     required this.onOpen,
+    this.onAddJournal,
   });
 
   final ManualGoal goal;
   final DateTime day;
   final VoidCallback onRecord;
   final VoidCallback onOpen;
+  final VoidCallback? onAddJournal;
 
   @override
   Widget build(BuildContext context) {
@@ -66,6 +68,7 @@ class ManualGoalCard extends StatelessWidget {
       action: '活動を記録',
       onRecord: onRecord,
       onOpen: onOpen,
+      onAddJournal: onAddJournal,
       summary: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

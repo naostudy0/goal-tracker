@@ -8,6 +8,7 @@ class HomeGoalCard extends StatelessWidget {
     required this.summary,
     required this.action,
     required this.onRecord,
+    this.onAddJournal,
     this.kind,
     this.status,
     this.primary = false,
@@ -20,6 +21,7 @@ class HomeGoalCard extends StatelessWidget {
   final Widget summary;
   final String action;
   final VoidCallback? onRecord;
+  final VoidCallback? onAddJournal;
   final bool primary;
 
   @override
@@ -75,16 +77,23 @@ class HomeGoalCard extends StatelessWidget {
               ),
             ),
             summary,
-            if (onRecord != null) ...[
+            if (onRecord != null || onAddJournal != null) ...[
               const SizedBox(height: 4),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: primary
-                    ? FilledButton(onPressed: onRecord, child: Text(action))
-                    : FilledButton.tonal(
-                        onPressed: onRecord,
-                        child: Text(action),
-                      ),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (onAddJournal case final add?)
+                    TextButton(onPressed: add, child: const Text('追加記録を入力')),
+                  if (onRecord != null)
+                    primary
+                        ? FilledButton(onPressed: onRecord, child: Text(action))
+                        : FilledButton.tonal(
+                            onPressed: onRecord,
+                            child: Text(action),
+                          ),
+                ],
               ),
             ],
           ],

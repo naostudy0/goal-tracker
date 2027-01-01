@@ -1,0 +1,207 @@
+{
+  "format": "goal-tracker-all",
+  "formatVersion": 1,
+  "exportedAt": "2027-01-01T00:00:00.000Z",
+  "tables": {
+    "goals": [
+      {
+        "id": 1,
+        "name": "スクワット合計10,000回",
+        "target": 10000,
+        "starts_on": "2027-01-01",
+        "ends_on": "2027-12-31"
+      }
+    ],
+    "contributions": [
+      {
+        "id": 1,
+        "goal_id": 1,
+        "day": "2027-01-01",
+        "count": 30
+      }
+    ],
+    "goal_revisions": [
+      {
+        "id": 1,
+        "goal_id": 1,
+        "effective_on": "2027-01-01",
+        "target": 10000,
+        "ends_on": "2027-12-31"
+      }
+    ],
+    "daily_habits": [],
+    "daily_habit_checks": [],
+    "manual_goals": [
+      {
+        "id": 1,
+        "name": "英語で10分間会話できるようになる",
+        "starts_on": "2027-01-01",
+        "ends_on": "2027-12-31",
+        "achieved_on": null
+      },
+      {
+        "id": 2,
+        "name": "リンパマッサージ師の資格を取得する",
+        "starts_on": "2027-01-01",
+        "ends_on": "2027-12-31",
+        "achieved_on": null
+      },
+      {
+        "id": 3,
+        "name": "懸垂が1回できるようになる",
+        "starts_on": "2027-01-01",
+        "ends_on": "2027-12-31",
+        "achieved_on": null
+      }
+    ],
+    "manual_activities": [],
+    "latest_value_goals": [],
+    "measurements": [],
+    "goal_profiles": [
+      {
+        "kind": "manual",
+        "goal_id": 1,
+        "description": null,
+        "reason": null,
+        "closed_on": null
+      },
+      {
+        "kind": "manual",
+        "goal_id": 2,
+        "description": null,
+        "reason": null,
+        "closed_on": null
+      },
+      {
+        "kind": "manual",
+        "goal_id": 3,
+        "description": null,
+        "reason": null,
+        "closed_on": null
+      }
+    ],
+    "journal_fields": [
+      {
+        "id": 1,
+        "kind": "manual",
+        "goal_id": 1,
+        "field_kind": "text",
+        "label": "学習内容",
+        "unit": null,
+        "retired_on": null
+      },
+      {
+        "id": 2,
+        "kind": "manual",
+        "goal_id": 2,
+        "field_kind": "text",
+        "label": "学習内容",
+        "unit": null,
+        "retired_on": null
+      },
+      {
+        "id": 3,
+        "kind": "manual",
+        "goal_id": 3,
+        "field_kind": "text",
+        "label": "取り組み内容",
+        "unit": null,
+        "retired_on": null
+      },
+      {
+        "id": 4,
+        "kind": "manual",
+        "goal_id": 3,
+        "field_kind": "number",
+        "label": "回数",
+        "unit": "回",
+        "retired_on": null
+      },
+      {
+        "id": 5,
+        "kind": "manual",
+        "goal_id": 3,
+        "field_kind": "text",
+        "label": "学んだこと",
+        "unit": null,
+        "retired_on": null
+      }
+    ],
+    "journal_entries": [
+      {
+        "id": 1,
+        "kind": "manual",
+        "goal_id": 1,
+        "day": "2027-01-01",
+        "recorded_at_micros": 1798761600000000,
+        "updated_at_micros": 1798761600000000,
+        "note": null
+      },
+      {
+        "id": 2,
+        "kind": "manual",
+        "goal_id": 2,
+        "day": "2027-01-01",
+        "recorded_at_micros": 1798761600000000,
+        "updated_at_micros": 1798761600000000,
+        "note": null
+      },
+      {
+        "id": 3,
+        "kind": "manual",
+        "goal_id": 3,
+        "day": "2027-01-01",
+        "recorded_at_micros": 1798761600000000,
+        "updated_at_micros": 1798761600000000,
+        "note": null
+      }
+    ],
+    "journal_values": [
+      {
+        "kind": "manual",
+        "goal_id": 1,
+        "entry_id": 1,
+        "field_id": 1,
+        "amount": null,
+        "checked": null,
+        "body": "自己紹介と週末の予定を話す表現を練習した。"
+      },
+      {
+        "kind": "manual",
+        "goal_id": 2,
+        "entry_id": 2,
+        "field_id": 2,
+        "amount": null,
+        "checked": null,
+        "body": "リンパの流れと基本手技を復習した。"
+      },
+      {
+        "kind": "manual",
+        "goal_id": 3,
+        "entry_id": 3,
+        "field_id": 3,
+        "amount": null,
+        "checked": null,
+        "body": "補助つきの懸垂を練習した。"
+      },
+      {
+        "kind": "manual",
+        "goal_id": 3,
+        "entry_id": 3,
+        "field_id": 4,
+        "amount": 300,
+        "checked": null,
+        "body": null
+      },
+      {
+        "kind": "manual",
+        "goal_id": 3,
+        "entry_id": 3,
+        "field_id": 5,
+        "amount": null,
+        "checked": null,
+        "body": "肩甲骨を先に下げると体が安定した。"
+      }
+    ]
+  }
+}

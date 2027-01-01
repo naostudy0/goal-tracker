@@ -17,16 +17,22 @@ void main() {
     'opens the configured journal input directly from its home card',
     (tester) async {
       final today = DateTime.utc(2027, 1, 3);
+      final first = DateTime.utc(2027, 1, 1);
+      final last = DateTime.utc(2027, 12, 31);
+      const english = '英語で10分間会話できるようになる';
+      const studyNote = '自己紹介の言い回しを復習した。';
       final manual = FakeManualGoalRepository();
       final entries = <GoalListEntry>[];
-      for (final name in ['英会話の練習', '追加項目のない目標']) {
-        final id = await manual.create(ManualGoal(name: name, startsOn: today));
+      for (final name in [english, '追加項目のない目標']) {
+        final id = await manual.create(
+          ManualGoal(name: name, startsOn: first, endsOn: last),
+        );
         entries.add(
           GoalListEntry(
             key: (kind: GoalKind.manual, id: id),
             name: name,
-            startsOn: today,
-            endsOn: null,
+            startsOn: first,
+            endsOn: last,
             closedOn: null,
             description: null,
             reason: null,
@@ -34,7 +40,17 @@ void main() {
           ),
         );
       }
-      final journal = _JournalFixture();
+      final journal = _JournalFixture(
+        fields: const [
+          JournalField(
+            id: 1,
+            label: '学習内容',
+            kind: JournalFieldKind.text,
+            unit: null,
+            retiredOn: null,
+          ),
+        ],
+      );
       await tester.pumpWidget(
         GoalTrackerApp(
           repository: FakeCumulativeGoalRepository(),
@@ -50,7 +66,7 @@ void main() {
 
       final action = find.text('追加記録を入力');
       final configuredCard = find.ancestor(
-        of: find.text('英会話の練習'),
+        of: find.text(english),
         matching: find.byType(Card),
       );
       expect(action, findsOneWidget);
@@ -62,9 +78,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('活動の履歴'), findsNothing);
       expect(find.widgetWithText(AppBar, '追加記録'), findsNothing);
-      expect(find.text('架空の計測'), findsOneWidget);
-      final value = find.widgetWithText(TextFormField, '架空の計測');
-      await tester.enterText(value, '1.25');
+      expect(find.text('学習内容'), findsOneWidget);
+      expect(find.text('学習時間'), findsNothing);
+      expect(find.text('会話時間'), findsNothing);
+      final value = find.widgetWithText(TextFormField, '学習内容');
+      await tester.enterText(value, studyNote);
       await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
 
@@ -72,7 +90,10 @@ void main() {
       expect(find.byType(TextFormField), findsNothing);
       expect(journal.savedGoal, entries.first.key);
       expect(journal.entries.single.day, today);
-      expect((journal.entries.single.values[1]! as JournalAmount).amount, 125);
+      expect(
+        (journal.entries.single.values[1]! as JournalText).text,
+        studyNote,
+      );
       expect(
         (await manual.load(entries.first.key.id)).goal.activities,
         isEmpty,
@@ -124,20 +145,23 @@ void main() {
     expect((entry.values[1]! as JournalAmount).amount, 0);
     expect((entry.values[2]! as JournalCheck).checked, isFalse);
     expect(entry.note, '入力例');
-    expect(find.textContaining('架空の計測 0 kg'), findsOneWidget);
+    expect(find.textContaining('架空の計測 0 回'), findsOneWidget);
   });
 }
 
 class _JournalFixture implements GoalJournalRepository {
+  _JournalFixture({this.fields = _defaultFields});
+
+  final List<JournalField> fields;
   final entries = <JournalEntry>[];
   GoalKey? savedGoal;
   static const configured = (kind: GoalKind.manual, id: 1);
-  static const fields = [
+  static const _defaultFields = [
     JournalField(
       id: 1,
       label: '架空の計測',
       kind: JournalFieldKind.number,
-      unit: 'kg',
+      unit: '回',
       retiredOn: null,
     ),
     JournalField(

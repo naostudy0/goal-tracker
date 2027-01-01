@@ -58,6 +58,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Timer _midnightTimer;
   late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
   final _savingHabits = <int>{};
+  bool _managingGoal = false;
   int _tab = 0;
   late int _year = widget.today().year;
 
@@ -312,6 +313,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
           readOnly: readOnly,
           repository: widget.manualRepository,
           today: widget.today,
+          referenceDay: _referenceDay,
         ),
       ),
     );
@@ -352,6 +354,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
           readOnly: readOnly,
           repository: widget.latestRepository,
           today: widget.today,
+          referenceDay: _referenceDay,
         ),
       ),
     );
@@ -367,6 +370,73 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     );
     if (mounted && saved == true) _reload();
   }
+
+  Future<void> _editLibraryGoal(GoalListEntry entry) async {
+    if (_managingGoal) return;
+    setState(() => _managingGoal = true);
+    try {
+      final saved = await showGoalInfoDialog(context, entry, widget.library);
+      if (mounted && saved == true) _reload();
+    } finally {
+      if (mounted) setState(() => _managingGoal = false);
+    }
+  }
+
+  Future<void> _updateLibraryGoal(
+    GoalListEntry entry, {
+    required bool deleting,
+  }) async {
+    if (_managingGoal) return;
+    final action = deleting ? '削除する' : '終了する';
+    setState(() => _managingGoal = true);
+    var message = '変更できませんでした。もう一度お試しください。';
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(deleting ? '目標を削除しますか？' : '目標を終了しますか？'),
+          content: Text(
+            deleting
+                ? '「${entry.name}」と記録${entry.recordCount}件を削除します。'
+                : '終了した目標は「目標」タブで振り返れます。',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('キャンセル'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      if (deleting) {
+        if (!await widget.library.delete(
+          entry.key,
+          expectedRecordCount: entry.recordCount,
+        )) {
+          message = '記録件数が変わったため、目標を表示し直しました。';
+          if (mounted) _goalNotice(message);
+        }
+      } else {
+        await widget.library.close(entry.key, widget.today());
+      }
+      if (mounted) _reload();
+    } on ArgumentError {
+      if (mounted) _goalNotice('目標の期間と記録の日付を確認してください。');
+    } catch (_) {
+      if (mounted) _goalNotice(message);
+    } finally {
+      if (mounted) setState(() => _managingGoal = false);
+    }
+  }
+
+  void _goalNotice(String message) =>
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -430,11 +500,15 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   if (_tab == 1) {
                     return GoalLibraryView(
                       entries: catalog,
-                      repository: widget.library,
+                      busy: _managingGoal,
+                      onEdit: _editLibraryGoal,
+                      onEnd: (entry) =>
+                          _updateLibraryGoal(entry, deleting: false),
+                      onDelete: (entry) =>
+                          _updateLibraryGoal(entry, deleting: true),
                       today: widget.today,
                       year: _year,
                       changeYear: (year) => setState(() => _year = year),
-                      onChanged: _reload,
                       openJournal: widget.journalRepository == null
                           ? null
                           : (entry) async {
@@ -445,6 +519,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                                     goal: entry,
                                     repository: widget.journalRepository!,
                                     today: widget.today,
+                                    referenceDay: _referenceDay,
                                   ),
                                 ),
                               );
@@ -702,7 +777,6 @@ class _GoalCard extends StatelessWidget {
               LinearProgressIndicator(
                 value: progress.ratio.clamp(0, 1).toDouble(),
                 semanticsLabel: '達成率',
-                semanticsValue: '${(progress.ratio * 100).toStringAsFixed(1)}%',
               ),
               const SizedBox(height: 8),
               Text('達成率 ${(progress.ratio * 100).toStringAsFixed(1)}%'),
@@ -733,6 +807,7 @@ class _GoalCard extends StatelessWidget {
                 childrenPadding: const EdgeInsets.symmetric(horizontal: 4),
                 children: [
                   CumulativeRemainingChart(
+                    key: const PageStorageKey('ideal-line-visibility'),
                     goal: goal,
                     referenceDay: referenceDay,
                   ),

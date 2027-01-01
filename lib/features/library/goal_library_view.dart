@@ -88,7 +88,7 @@ class GoalLibraryView extends StatelessWidget {
                     if (openJournal case final open?)
                       TextButton(
                         onPressed: busy ? null : () => open(entry),
-                        child: const Text('共通記録'),
+                        child: const Text('追加記録'),
                       ),
                     TextButton(
                       onPressed: busy ? null : () => onEdit(entry),

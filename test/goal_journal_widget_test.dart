@@ -46,7 +46,9 @@ void main() {
     final day = ValueNotifier(now);
     addTearDown(day.dispose);
     await open(tester, goal(now), repo, day);
-    await tester.tap(find.text('共通記録を追加'));
+    expect(find.widgetWithText(AppBar, '追加記録'), findsOneWidget);
+    expect(find.text('追加記録はまだありません。'), findsOneWidget);
+    await tester.tap(find.text('記録を追加'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).first, '0');
     await tester.tap(find.text('未記録'));
@@ -88,10 +90,10 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
-      expect(find.text('共通記録を訂正'), findsNothing);
+      expect(find.text('記録を編集'), findsNothing);
       expect(repo.entries, isEmpty);
 
-      await tester.tap(find.text('共通記録を追加'));
+      await tester.tap(find.text('記録を追加'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('保存'));
       await tester.pumpAndSettle();
@@ -107,10 +109,10 @@ void main() {
     final day = ValueNotifier(DateTime.utc(2027, 1, 8));
     addTearDown(day.dispose);
     await open(tester, goal(start), _JournalFixture(), day);
-    expect(find.text('共通記録を追加'), findsNothing);
+    expect(find.text('記録を追加'), findsNothing);
     day.value = start;
     await tester.pumpAndSettle();
-    expect(find.text('共通記録を追加'), findsOneWidget);
+    expect(find.text('記録を追加'), findsOneWidget);
   });
 
   for (final closed in [false, true]) {

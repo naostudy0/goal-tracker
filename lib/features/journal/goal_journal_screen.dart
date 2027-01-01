@@ -109,7 +109,7 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
   Widget _buildScreen(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
-      appBar: AppBar(title: const Text('共通記録')),
+      appBar: AppBar(title: const Text('追加記録')),
       body: FutureBuilder(
         future: _journal,
         builder: (context, snapshot) {
@@ -150,7 +150,7 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
                         if (canRecord)
                           FilledButton(
                             onPressed: () => _record(journal),
-                            child: const Text('共通記録を追加'),
+                            child: const Text('記録を追加'),
                           ),
                         if (editable)
                           TextButton(
@@ -191,7 +191,7 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
                             ),
                         ],
                       ),
-                    if (journal.entries.isEmpty) const Text('共通記録はまだありません。'),
+                    if (journal.entries.isEmpty) const Text('追加記録はまだありません。'),
                   ],
                 );
               }
@@ -213,9 +213,9 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
                 trailing: canEdit
                     ? IconButton(
                         icon: const Icon(Icons.delete_outline),
-                        tooltip: '共通記録を削除',
+                        tooltip: '記録を削除',
                         onPressed: () => _confirm(
-                          'この共通記録を削除しますか？',
+                          'この記録を削除しますか？',
                           '削除する',
                           () => widget.repository.delete(
                             widget.goal.key,
@@ -407,7 +407,7 @@ class _JournalEntryDialogState extends State<_JournalEntryDialog> {
 
   @override
   Widget build(BuildContext context) => DatedEntryDialog(
-    title: widget.saved == null ? '共通記録を追加' : '共通記録を訂正',
+    title: widget.saved == null ? '記録を追加' : '記録を編集',
     today: widget.today,
     firstDate: _firstRecordableDay(widget.goal, widget.today()),
     lastDate: (day) => _lastRecordableDay(widget.goal, day),

@@ -1,5 +1,10 @@
 # Goal Tracker
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/goal-tracker-logo-dark.svg">
+  <img src="docs/images/goal-tracker-logo-light.svg" alt="Goal Tracker のロゴ" width="420">
+</picture>
+
 Goal Tracker は、自分で立てた目標に向けて、日々の取り組みを記録し、進み具合を振り返るための個人用 Android アプリです。
 
 運動の回数や学習内容、習慣の実施状況、測定値などを、目標に合わせた方法で記録できます。

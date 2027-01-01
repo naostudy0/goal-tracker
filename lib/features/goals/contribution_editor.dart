@@ -3,14 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
 
-String? validateCount(String? text, {required int minimum}) {
+String? validateCount(
+  String? text, {
+  required int minimum,
+  int maximum = CumulativeGoal.maxCount,
+}) {
   final input = text ?? '';
   final count = RegExp(r'^[0-9]+$').hasMatch(input)
       ? int.tryParse(input)
       : null;
-  return count == null || count < minimum || count > CumulativeGoal.maxCount
-      ? '$minimum〜999,999,999 の整数を入力してください。'
-      : null;
+  if (count != null && count >= minimum && count <= maximum) return null;
+  final limit = maximum == CumulativeGoal.maxCount ? '999,999,999' : '$maximum';
+  return '$minimum〜$limit の整数を入力してください。';
 }
 
 DateTime lastRecordableDay(CumulativeGoal goal, DateTime today) {
@@ -26,8 +30,9 @@ Future<bool?> showContributionEditor(
   required CumulativeGoalRepository repository,
   required SavedCumulativeGoal savedGoal,
   required DateTime Function() today,
-  bool pickDay = false,
-  SavedContribution? savedContribution,
+  required DateTime day,
+  int? savedCount,
+  Map<DateTime, int>? calendarCounts,
 }) => showDialog<bool>(
   context: context,
   barrierDismissible: false,
@@ -35,8 +40,9 @@ Future<bool?> showContributionEditor(
     repository: repository,
     savedGoal: savedGoal,
     today: today,
-    pickDay: pickDay,
-    savedContribution: savedContribution,
+    day: day,
+    savedCount: savedCount,
+    calendarCounts: calendarCounts,
   ),
 );
 
@@ -45,15 +51,17 @@ class _ContributionEditor extends StatefulWidget {
     required this.repository,
     required this.savedGoal,
     required this.today,
-    required this.pickDay,
-    this.savedContribution,
+    required this.day,
+    this.savedCount,
+    this.calendarCounts,
   });
 
   final CumulativeGoalRepository repository;
   final SavedCumulativeGoal savedGoal;
   final DateTime Function() today;
-  final bool pickDay;
-  final SavedContribution? savedContribution;
+  final DateTime day;
+  final int? savedCount;
+  final Map<DateTime, int>? calendarCounts;
 
   @override
   State<_ContributionEditor> createState() => _ContributionEditorState();
@@ -62,11 +70,9 @@ class _ContributionEditor extends StatefulWidget {
 class _ContributionEditorState extends State<_ContributionEditor> {
   final _form = GlobalKey<FormState>();
   late final _count = TextEditingController(
-    text: widget.savedContribution?.contribution.count.toString(),
+    text: widget.savedCount?.toString(),
   );
-  late DateTime _day =
-      widget.savedContribution?.contribution.day ??
-      lastRecordableDay(widget.savedGoal.goal, widget.today());
+  late var _day = widget.day;
   String? _error;
   bool _busy = false;
 
@@ -77,23 +83,26 @@ class _ContributionEditorState extends State<_ContributionEditor> {
   }
 
   Future<void> _chooseDay() async {
+    final counts = widget.calendarCounts!;
     final goal = widget.savedGoal.goal;
     final now = widget.today();
     final last = lastRecordableDay(goal, now);
-    if (last.isBefore(goal.startsOn)) {
-      setState(() => _error = '目標の開始日より前の記録は入力できません。');
+    if (_day.isAfter(last)) {
+      _showError('目標の期間と入力内容を確認してください。');
       return;
     }
     final chosen = await showDatePicker(
       context: context,
       firstDate: goal.startsOn,
       lastDate: last,
+      initialDate: _day,
       currentDate: now,
-      initialDate: _day.isAfter(last) ? last : _day,
+      selectableDayPredicate: (day) {
+        final date = calendarDay(day);
+        return date == widget.day || !counts.containsKey(date);
+      },
     );
-    if (mounted && chosen != null) {
-      setState(() => _day = calendarDay(chosen));
-    }
+    if (mounted && chosen != null) setState(() => _day = calendarDay(chosen));
   }
 
   Future<void> _save() async {
@@ -103,14 +112,14 @@ class _ContributionEditorState extends State<_ContributionEditor> {
         goalId: widget.savedGoal.id,
         count: int.parse(_count.text),
         today: widget.today(),
-        day: widget.pickDay ? _day : null,
-        contributionId: widget.savedContribution?.id,
+        day: _day,
+        previousDay: widget.savedCount == null ? null : widget.day,
       ),
       failure: '保存できませんでした。もう一度お試しください。',
     );
   }
 
-  Future<void> _delete(int contributionId) async {
+  Future<void> _delete() async {
     if (_busy) return;
     setState(() => _busy = true);
     final confirmed = await showDialog<bool>(
@@ -137,7 +146,7 @@ class _ContributionEditorState extends State<_ContributionEditor> {
     await _apply(
       () => widget.repository.deleteContribution(
         goalId: widget.savedGoal.id,
-        contributionId: contributionId,
+        day: widget.day,
       ),
       failure: '削除できませんでした。もう一度お試しください。',
     );
@@ -176,11 +185,7 @@ class _ContributionEditorState extends State<_ContributionEditor> {
     canPop: !_busy,
     child: AlertDialog(
       scrollable: true,
-      title: Text(switch ((widget.savedContribution, widget.pickDay)) {
-        (_?, _) => '記録を訂正',
-        (null, true) => '記録を追加',
-        (null, false) => '今日の回数を記録',
-      }),
+      title: Text(widget.savedCount == null ? '記録を追加' : '記録を編集'),
       content: Form(
         key: _form,
         child: Column(
@@ -188,23 +193,30 @@ class _ContributionEditorState extends State<_ContributionEditor> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(widget.savedGoal.goal.name),
-            if (widget.pickDay)
-              TextButton(
+            if (widget.savedCount != null && widget.calendarCounts != null)
+              TextButton.icon(
                 onPressed: _busy ? null : _chooseDay,
-                child: Text(
+                icon: const Icon(Icons.edit_calendar_outlined),
+                label: Text(
                   MaterialLocalizations.of(context).formatFullDate(_day),
                 ),
-              ),
+              )
+            else
+              Text(MaterialLocalizations.of(context).formatFullDate(_day)),
             TextFormField(
               controller: _count,
               enabled: !_busy,
-              autofocus: !widget.pickDay,
+              autofocus: true,
               decoration: const InputDecoration(
                 labelText: '回数',
                 suffixText: '回',
               ),
               keyboardType: TextInputType.number,
-              validator: (text) => validateCount(text, minimum: 0),
+              validator: (text) => validateCount(
+                text,
+                minimum: 0,
+                maximum: CumulativeGoal.contributionLimit(widget.savedCount),
+              ),
             ),
             if (_error case final error?)
               Padding(
@@ -218,9 +230,9 @@ class _ContributionEditorState extends State<_ContributionEditor> {
         ),
       ),
       actions: [
-        if (widget.savedContribution case final saved?)
+        if (widget.savedCount != null)
           TextButton(
-            onPressed: _busy ? null : () => _delete(saved.id),
+            onPressed: _busy ? null : _delete,
             child: const Text('削除'),
           ),
         TextButton(

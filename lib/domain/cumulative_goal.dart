@@ -6,13 +6,27 @@ export 'calendar_day.dart' show calendarDay;
 final class Contribution {
   Contribution({required DateTime day, required this.count})
     : day = calendarDay(day) {
-    if (count < 0 || count > CumulativeGoal.maxCount) {
+    if (count < 0) {
       throw ArgumentError.value(count, 'count');
     }
   }
 
   final DateTime day;
   final int count;
+}
+
+Map<DateTime, int> dailyContributionCounts(
+  Iterable<Contribution> contributions,
+) {
+  final counts = <DateTime, int>{};
+  for (final entry in contributions) {
+    counts.update(
+      entry.day,
+      (total) => total + entry.count,
+      ifAbsent: () => entry.count,
+    );
+  }
+  return counts;
 }
 
 final class CumulativeRevision {
@@ -81,12 +95,26 @@ final class CumulativeGoal {
         throw ArgumentError('The revision is outside the prior goal period.');
       }
     }
-    if (this.contributions.any((entry) => !_includes(entry.day))) {
-      throw ArgumentError('Contributions must fall within the goal period.');
+    var total = 0;
+    for (final entry in this.contributions) {
+      if (!_includes(entry.day)) {
+        throw ArgumentError('Contributions must fall within the goal period.');
+      }
+      if (entry.count > maxTotalCount - total) {
+        throw ArgumentError('The total exceeds the integer storage range.');
+      }
+      total += entry.count;
     }
   }
 
   static const maxCount = 999999999;
+  static const maxTotalCount = 0x7fffffffffffffff;
+
+  // Editing a legacy daily total can preserve it or reduce it.
+  static int contributionLimit(int? previousCount) =>
+      previousCount != null && previousCount > maxCount
+      ? previousCount
+      : maxCount;
 
   final String name;
   final int target;
@@ -137,7 +165,11 @@ final class CumulativeGoal {
     required int count,
     required DateTime today,
     DateTime? day,
+    int? previousCount,
   }) {
+    if (count > contributionLimit(previousCount)) {
+      throw ArgumentError.value(count, 'count');
+    }
     final contributionDay = calendarDay(day ?? today);
     if (!_includes(contributionDay) ||
         contributionDay.isAfter(calendarDay(today))) {
@@ -164,7 +196,10 @@ final class CumulativeGoal {
     );
   }
 
-  RemainingHistory? remainingHistoryOn(DateTime referenceDate) {
+  RemainingHistory? remainingHistoryOn(
+    DateTime referenceDate, {
+    Map<DateTime, int>? dailyCounts,
+  }) {
     final day = calendarDay(referenceDate);
     final version = revisionOn(day);
     if (version == null) return null;
@@ -172,16 +207,12 @@ final class CumulativeGoal {
     final through = deadline != null && day.isAfter(deadline) ? deadline : day;
     final elapsedDays = through.difference(startsOn).inDays + 1;
     final plannedDays = version.plannedDaysFrom(startsOn);
-    final countsByDay = <int, int>{};
-    for (final entry in contributions) {
-      if (entry.day.isAfter(through)) continue;
-      final offset = entry.day.difference(startsOn).inDays + 1;
-      countsByDay.update(
-        offset,
-        (total) => total + entry.count,
-        ifAbsent: () => entry.count,
-      );
-    }
+    final countsByDay = {
+      for (final entry
+          in (dailyCounts ?? dailyContributionCounts(contributions)).entries)
+        if (!entry.key.isAfter(through))
+          entry.key.difference(startsOn).inDays + 1: entry.value,
+    };
 
     final records = [
       RemainingPoint(elapsedDays: 0, remaining: revisions.first.target),

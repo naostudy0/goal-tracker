@@ -10,10 +10,12 @@ class CumulativeRemainingChart extends StatefulWidget {
     super.key,
     required this.goal,
     required this.referenceDay,
+    this.dailyCounts,
   });
 
   final CumulativeGoal goal;
   final DateTime referenceDay;
+  final Map<DateTime, int>? dailyCounts;
 
   @override
   State<CumulativeRemainingChart> createState() =>
@@ -39,7 +41,10 @@ class _CumulativeRemainingChartState extends State<CumulativeRemainingChart> {
   @override
   Widget build(BuildContext context) {
     final goal = widget.goal;
-    final history = goal.remainingHistoryOn(widget.referenceDay);
+    final history = goal.remainingHistoryOn(
+      widget.referenceDay,
+      dailyCounts: widget.dailyCounts,
+    );
     if (history == null) return const SizedBox.shrink();
 
     final scheme = Theme.of(context).colorScheme;

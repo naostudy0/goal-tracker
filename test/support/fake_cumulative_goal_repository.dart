@@ -16,16 +16,12 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
 
   final Future<bool> Function()? hasOtherGoals;
   final _goals = <int, CumulativeGoal>{};
-  final _history = <int, Map<int, Contribution>>{};
-  int _nextContributionId = 1;
+  final _history = <int, List<Contribution>>{};
 
   int _insert(CumulativeGoal goal) {
     final id = _goals.length + 1;
     _goals[id] = goal;
-    _history[id] = {
-      for (final contribution in goal.contributions)
-        _nextContributionId++: contribution,
-    };
+    _history[id] = goal.contributions.toList();
     return id;
   }
 
@@ -42,7 +38,7 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
       startsOn: goal.startsOn,
       endsOn: goal.endsOn,
       revisions: goal.revisions,
-      contributions: _history[id]!.values,
+      contributions: _history[id]!,
     );
   }
 
@@ -76,14 +72,8 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
   }
 
   @override
-  Future<List<SavedContribution>> loadHistory(int goalId) async =>
-      [
-        for (final entry in _history[goalId]!.entries)
-          (id: entry.key, contribution: entry.value),
-      ]..sort((first, second) {
-        final byDay = second.contribution.day.compareTo(first.contribution.day);
-        return byDay == 0 ? second.id.compareTo(first.id) : byDay;
-      });
+  Future<Map<DateTime, int>> loadDailyCounts(int goalId) async =>
+      dailyContributionCounts(_history[goalId]!);
 
   @override
   Future<void> saveContribution({
@@ -91,28 +81,44 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
     required int count,
     required DateTime today,
     DateTime? day,
-    int? contributionId,
+    DateTime? previousDay,
   }) async {
-    final current = _goals[goalId]!;
     final entries = _history[goalId]!;
-    if (contributionId != null && !entries.containsKey(contributionId)) {
-      throw StateError('Contribution not found.');
-    }
-    final contribution = current.newContribution(
+    final source = calendarDay(previousDay ?? day ?? today);
+    final contribution = _goals[goalId]!.newContribution(
       count: count,
       today: today,
       day: day,
+      previousCount: previousDay == null
+          ? null
+          : dailyContributionCounts(entries)[source],
     );
-    entries[contributionId ?? _nextContributionId++] = contribution;
+    if (source != contribution.day &&
+        entries.any((entry) => entry.day == contribution.day)) {
+      throw ArgumentError('The destination day already has a contribution.');
+    }
+    if (previousDay != null && !entries.any((entry) => entry.day == source)) {
+      throw StateError('Contribution not found.');
+    }
+    final otherDays = entries
+        .where((entry) => entry.day != source)
+        .fold(0, (total, entry) => total + entry.count);
+    if (count > CumulativeGoal.maxTotalCount - otherDays) {
+      throw ArgumentError('The total exceeds the integer storage range.');
+    }
+    entries
+      ..removeWhere((entry) => entry.day == source)
+      ..add(contribution);
   }
 
   @override
   Future<void> deleteContribution({
     required int goalId,
-    required int contributionId,
+    required DateTime day,
   }) async {
-    if (_history[goalId]!.remove(contributionId) == null) {
-      throw StateError('Contribution not found.');
-    }
+    final entries = _history[goalId]!;
+    final before = entries.length;
+    entries.removeWhere((entry) => entry.day == calendarDay(day));
+    if (entries.length == before) throw StateError('Contribution not found.');
   }
 }

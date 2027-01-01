@@ -170,11 +170,14 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _record(SavedCumulativeGoal goal) async {
+    final day = calendarDay(widget.today());
     final saved = await showContributionEditor(
       context,
       repository: widget.repository,
       savedGoal: goal,
       today: widget.today,
+      day: day,
+      savedCount: dailyContributionCounts(goal.goal.contributions)[day],
     );
     if (mounted && saved == true) _reload();
   }
@@ -774,7 +777,6 @@ class _GoalCard extends StatelessWidget {
               LinearProgressIndicator(
                 value: progress.ratio.clamp(0, 1).toDouble(),
                 semanticsLabel: '達成率',
-                semanticsValue: '${(progress.ratio * 100).toStringAsFixed(1)}%',
               ),
               const SizedBox(height: 8),
               Text('達成率 ${(progress.ratio * 100).toStringAsFixed(1)}%'),
@@ -788,7 +790,11 @@ class _GoalCard extends StatelessWidget {
                 const SizedBox(height: 20),
                 FilledButton(
                   onPressed: onRecord,
-                  child: const Text('今日の回数を記録'),
+                  child: Text(
+                    goal.contributions.any((entry) => entry.day == referenceDay)
+                        ? '今日の回数を編集'
+                        : '今日の回数を記録',
+                  ),
                 ),
               ],
               if (goal.canReviseOn(referenceDay))

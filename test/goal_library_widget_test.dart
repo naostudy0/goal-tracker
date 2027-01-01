@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState;
+import 'package:material_ui/material_ui.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:goal_tracker/domain/daily_habit.dart';
@@ -58,7 +58,11 @@ void main() {
     await tester.tap(find.text('履歴を見る'));
     await tester.pumpAndSettle();
     expect(find.text('25 回'), findsOneWidget);
+    await tester.tap(find.text('25 回'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TextFormField), findsNothing);
     expect(find.text('記録を追加'), findsNothing);
+    await tester.scrollUntilVisible(find.text('残り回数のグラフ'), 200);
     await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     expect(find.text('実績（実線） 残り 85 回'), findsOneWidget);

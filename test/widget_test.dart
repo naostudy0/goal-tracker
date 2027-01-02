@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
+import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
 import 'package:goal_tracker/domain/goal_library.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,6 +111,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.text('スクワット'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('記録履歴'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
@@ -185,6 +190,8 @@ void main() {
     expect(find.text('実績（実線） 残り 100 回'), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
     expect(find.text('残り 100 回'), findsOneWidget);
   });
 
@@ -214,6 +221,8 @@ void main() {
         today: () => today,
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('架空の累積目標'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('記録履歴'));
     await tester.tap(find.text('記録履歴'));
@@ -264,6 +273,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('架空の累積目標'));
+      await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('記録履歴'));
       await tester.tap(find.text('記録履歴'));
       await tester.pumpAndSettle();
@@ -307,7 +318,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('残り 100 回'), findsOneWidget);
-    await tester.tap(find.text('今日の回数を記録'));
+    await tester.tap(find.text('回数を記録'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '-25');
     await tester.tap(find.text('保存'));
@@ -320,19 +331,66 @@ void main() {
 
     expect(find.text('25 / 100 回'), findsOneWidget);
     expect(find.text('残り 75 回'), findsOneWidget);
-    await tester.tap(find.text('今日の回数を編集'));
+    await tester.tap(find.text('回数を編集'));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, '25'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), '30');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(find.text('残り 70 回'), findsOneWidget);
+    expect(find.text('残り回数のグラフ'), findsNothing);
+    await tester.tap(find.text('スクワット'));
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     expect(find.text('実績（実線） 残り 70 回'), findsOneWidget);
     expect(find.textContaining('理想（破線）'), findsNothing);
+  });
+
+  testWidgets('waits for fresh counts in the cumulative goal detail', (
+    tester,
+  ) async {
+    final today = DateTime.utc(2027, 1, 3);
+    final repository = _ReloadableCumulativeRepository([
+      CumulativeGoal(
+        name: 'スクワット',
+        target: 100,
+        startsOn: today,
+        contributions: [Contribution(day: today, count: 25)],
+      ),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: repository,
+        habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        today: () => today,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('スクワット'));
+    await tester.pumpAndSettle();
+    final edit = find.text('回数を編集');
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '35');
+    final pending = Completer<void>();
+    repository.pending = pending;
+    await tester.tap(find.text('保存'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(edit, findsNothing);
+    pending.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '35'), findsOneWidget);
   });
 
   testWidgets('adds another cumulative goal and records against its own card', (
@@ -389,7 +447,7 @@ void main() {
       matching: find.byType(Card),
     );
     await tester.tap(
-      find.descendant(of: otherCard, matching: find.text('今日の回数を記録')),
+      find.descendant(of: otherCard, matching: find.text('回数を記録')),
     );
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '10');
@@ -398,9 +456,9 @@ void main() {
 
     expect(find.text('残り 100 回'), findsOneWidget);
     expect(find.text('残り 30 回'), findsOneWidget);
-    await tester.tap(
-      find.descendant(of: otherCard, matching: find.text('残り回数のグラフ')),
-    );
+    await tester.tap(find.text('腕立て伏せ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
     expect(find.text('実績（実線） 残り 30 回'), findsOneWidget);
     expect(find.text('実績（実線） 残り 100 回'), findsNothing);
@@ -428,6 +486,8 @@ void main() {
         today: () => DateTime(2027, 1, 3),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('テスト用の目標'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('残り回数のグラフ'));
     await tester.pumpAndSettle();
@@ -472,13 +532,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('今日の回数を記録'), findsOneWidget);
+    expect(find.text('回数を記録'), findsOneWidget);
     expect(find.text('目安は1日 120 回'), findsOneWidget);
 
     now = DateTime(2027, 1, 2);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
 
+    expect(find.text('現在取り組んでいる目標はありません。'), findsOneWidget);
+    expect(find.text('回数を記録'), findsNothing);
+    expect(find.text('目安は1日 120 回'), findsNothing);
     expect(find.text('テスト用の目標'), findsNothing);
     await tester.tap(find.text('目標'));
     await tester.pumpAndSettle();
@@ -521,6 +584,8 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.tap(find.text('テスト用の目標'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('目標条件を変更'));
       await tester.pumpAndSettle();
       expect(find.text('100'), findsOneWidget);
@@ -555,7 +620,7 @@ void main() {
       await tester.tap(currentLabel);
       await tester.pumpAndSettle();
 
-      final record = find.text('今日の回数を記録');
+      final record = find.text('回数を記録');
       await tester.ensureVisible(record);
       await tester.tap(record);
       await tester.pumpAndSettle();
@@ -569,4 +634,16 @@ void main() {
       expect(find.text('実績（実線） 残り 115 回'), findsOneWidget);
     },
   );
+}
+
+class _ReloadableCumulativeRepository extends FakeCumulativeGoalRepository {
+  _ReloadableCumulativeRepository(super.goals);
+
+  Completer<void>? pending;
+
+  @override
+  Future<List<SavedCumulativeGoal>> loadAll() async {
+    await pending?.future;
+    return super.loadAll();
+  }
 }

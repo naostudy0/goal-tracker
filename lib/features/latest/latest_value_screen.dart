@@ -5,6 +5,7 @@ import '../../domain/latest_value_goal.dart';
 import '../../domain/latest_value_repository.dart';
 import '../goals/dated_entry_dialog.dart';
 import '../goals/goal_setup_dialog.dart';
+import '../goals/home_goal_card.dart';
 
 class LatestValueSetup extends StatefulWidget {
   const LatestValueSetup({
@@ -101,26 +102,15 @@ class LatestValueCard extends StatelessWidget {
   final VoidCallback onHistory;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(goal.name, style: Theme.of(context).textTheme.headlineSmall),
-          _LatestStatus(goal: goal, today: day),
-          Wrap(
-            spacing: 8,
-            children: [
-              if (!day.isBefore(goal.startsOn))
-                FilledButton(onPressed: onRecord, child: const Text('測定値を記録')),
-              TextButton(onPressed: onHistory, child: const Text('測定の履歴')),
-            ],
-          ),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    return HomeGoalCard(
+      name: goal.name,
+      action: '測定値を記録',
+      onRecord: onRecord,
+      onOpen: onHistory,
+      summary: _LatestStatus(goal: goal, today: day),
+    );
+  }
 }
 
 class LatestValueScreen extends StatefulWidget {

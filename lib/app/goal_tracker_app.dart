@@ -36,13 +36,26 @@ class GoalTrackerApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seedColor = Color(0xFF2B6655);
+    const seedColor = Color(0xFF146B58);
+    final light = ColorScheme.fromSeed(seedColor: seedColor).copyWith(
+      primary: seedColor,
+      secondaryContainer: const Color(0xFFD5EDE3),
+      surface: const Color(0xFFF5F8F6),
+      onSurface: const Color(0xFF202B26),
+    );
     return MaterialApp(
       title: 'Goal Tracker',
       locale: const Locale('ja'),
       supportedLocales: const [Locale('ja')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: seedColor),
+      theme: ThemeData(
+        colorScheme: light,
+        cardTheme: const CardThemeData(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.all(Radius.circular(16)),
+          ),
+        ),
+      ),
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         colorSchemeSeed: seedColor,

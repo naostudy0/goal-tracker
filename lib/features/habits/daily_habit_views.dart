@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/daily_habit.dart';
 import '../../domain/daily_habit_repository.dart';
+import '../goals/home_goal_card.dart';
 
 String _checkLabel(bool? value) => switch (value) {
   true => '実施',
@@ -26,50 +27,26 @@ class DailyHabitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final deadline = habit.endsOn;
-    final expired = deadline != null && referenceDay.isAfter(deadline);
-    final started = !referenceDay.isBefore(habit.startsOn);
     final today = habit.checks[referenceDay];
     final progress = habit.progressOn(referenceDay);
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(habit.name, style: Theme.of(context).textTheme.headlineSmall),
-            if (deadline != null)
-              Text(
-                '期限 ${MaterialLocalizations.of(context).formatMediumDate(deadline)}',
-              ),
-            const SizedBox(height: 8),
-            if (!started)
-              const Text('習慣の開始前です。')
-            else if (expired)
-              Text(progress.achieved ? '達成しました' : '期間が終了しました。')
-            else
-              Text('今日 ${_checkLabel(today)}'),
-            _ProgressText(progress),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                if (started && !expired && today != true)
-                  FilledButton(onPressed: onRecord, child: const Text('実施')),
-                TextButton(onPressed: onHistory, child: const Text('習慣の履歴')),
-              ],
-            ),
-          ],
-        ),
-      ),
+    return HomeGoalCard(
+      name: habit.name,
+      kind: '毎日の習慣',
+      status: '今日 ${_checkLabel(today)}',
+      primary: true,
+      onOpen: onHistory,
+      action: '実施した',
+      onRecord: today == true ? null : onRecord,
+      summary: _ProgressText(progress, compact: true),
     );
   }
 }
 
 class _ProgressText extends StatelessWidget {
-  const _ProgressText(this.progress);
+  const _ProgressText(this.progress, {this.compact = false});
 
   final DailyHabitProgress progress;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +59,11 @@ class _ProgressText extends StatelessWidget {
               ? '実施率 集計前'
               : '実施率 ${(rate * 100).toStringAsFixed(1)}%（${progress.completedDays}/${progress.countedDays}日）',
         ),
-        Text('連続 ${progress.currentStreak}日・最長 ${progress.longestStreak}日'),
+        Text(
+          compact
+              ? '連続 ${progress.currentStreak}日'
+              : '連続 ${progress.currentStreak}日・最長 ${progress.longestStreak}日',
+        ),
       ],
     );
   }

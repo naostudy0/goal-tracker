@@ -15,6 +15,7 @@ class GoalLibraryView extends StatelessWidget {
     required this.year,
     required this.changeYear,
     required this.openHistory,
+    required this.openCumulativeDetail,
     this.openJournal,
     required this.summary,
   });
@@ -27,6 +28,7 @@ class GoalLibraryView extends StatelessWidget {
   final int year;
   final ValueChanged<int> changeYear;
   final Future<void> Function(GoalListEntry) openHistory;
+  final Future<void> Function(int) openCumulativeDetail;
   final Future<void> Function(GoalListEntry)? openJournal;
   final String? Function(GoalListEntry) summary;
 
@@ -65,7 +67,21 @@ class GoalLibraryView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(entry.name, style: Theme.of(context).textTheme.titleLarge),
+                TextButton(
+                  onPressed: busy
+                      ? null
+                      : () {
+                          if (entry.key.kind == GoalKind.cumulative) {
+                            openCumulativeDetail(entry.key.id);
+                          } else {
+                            openHistory(entry);
+                          }
+                        },
+                  child: Text(
+                    entry.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
                 Text(entry.key.kind.label),
                 if (summary(entry) case final summary?) Text(summary),
                 Text(

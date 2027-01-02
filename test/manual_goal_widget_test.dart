@@ -107,7 +107,7 @@ void main() {
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
     expect(find.text('未達成'), findsOneWidget);
-    await tester.tap(find.text('活動の履歴'));
+    await tester.tap(find.text('英語で会話する'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('達成日を指定'));
     await tester.pumpAndSettle();

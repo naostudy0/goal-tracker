@@ -16,7 +16,7 @@ class HomeGoalCard extends StatelessWidget {
   final String name;
   final String? kind;
   final String? status;
-  final VoidCallback onOpen;
+  final VoidCallback? onOpen;
   final Widget summary;
   final String action;
   final VoidCallback? onRecord;

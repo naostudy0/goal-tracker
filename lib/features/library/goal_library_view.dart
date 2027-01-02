@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar_day.dart';
@@ -8,6 +9,8 @@ class GoalLibraryView extends StatelessWidget {
   const GoalLibraryView({
     super.key,
     required this.entries,
+    required this.busy,
+    required this.run,
     required this.repository,
     required this.today,
     required this.year,
@@ -18,6 +21,8 @@ class GoalLibraryView extends StatelessWidget {
   });
 
   final List<GoalListEntry> entries;
+  final ValueListenable<bool> busy;
+  final Future<void> Function(Future<void> Function()) run;
   final GoalLibrary repository;
   final DateTime Function() today;
   final int year;
@@ -40,7 +45,7 @@ class GoalLibraryView extends StatelessWidget {
             children: [
               IconButton(
                 tooltip: '前年',
-                onPressed: () => changeYear(year - 1),
+                onPressed: busy.value ? null : () => changeYear(year - 1),
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
@@ -52,7 +57,7 @@ class GoalLibraryView extends StatelessWidget {
               ),
               IconButton(
                 tooltip: '翌年',
-                onPressed: () => changeYear(year + 1),
+                onPressed: busy.value ? null : () => changeYear(year + 1),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
@@ -81,12 +86,14 @@ class GoalLibraryView extends StatelessWidget {
                   const Text('期限を過ぎました。'),
               ],
             ),
-            onTap: () => openDetail(entry.key),
+            onTap: busy.value ? null : () => openDetail(entry.key),
             trailing: GoalActionsMenu(
               entry: entry,
               repository: repository,
               today: today,
               onChanged: onChanged,
+              busy: busy,
+              run: run,
             ),
           ),
         );

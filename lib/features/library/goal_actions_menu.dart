@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar_day.dart';
@@ -5,13 +6,15 @@ import '../../domain/goal_library.dart';
 
 enum _GoalAction { edit, conditions, close, delete }
 
-class GoalActionsMenu extends StatefulWidget {
+class GoalActionsMenu extends StatelessWidget {
   const GoalActionsMenu({
     super.key,
     required this.entry,
     required this.repository,
     required this.today,
     required this.onChanged,
+    required this.busy,
+    required this.run,
     this.onRevise,
     this.onDeleted,
   });
@@ -20,34 +23,33 @@ class GoalActionsMenu extends StatefulWidget {
   final GoalLibrary repository;
   final DateTime Function() today;
   final VoidCallback onChanged;
+  final ValueListenable<bool> busy;
+  final Future<void> Function(Future<void> Function()) run;
   final Future<void> Function()? onRevise;
   final VoidCallback? onDeleted;
 
-  @override
-  State<GoalActionsMenu> createState() => _GoalActionsMenuState();
-}
+  Future<void> _select(BuildContext context, _GoalAction action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void notice(String message) {
+      if (messenger.mounted) {
+        messenger.showSnackBar(SnackBar(content: Text(message)));
+      }
+    }
 
-class _GoalActionsMenuState extends State<GoalActionsMenu> {
-  bool _busy = false;
-
-  Future<void> _select(_GoalAction action) async {
-    if (_busy) return;
-    setState(() => _busy = true);
     try {
       if (action == _GoalAction.conditions) {
-        await widget.onRevise?.call();
+        await onRevise?.call();
         return;
       }
-      final entry = widget.entry;
+      final entry = this.entry;
       if (entry == null) return;
       if (action == _GoalAction.edit) {
         final edited = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
-          builder: (_) =>
-              _GoalInfoDialog(entry: entry, repository: widget.repository),
+          builder: (_) => _GoalInfoDialog(entry: entry, repository: repository),
         );
-        if (mounted && edited == true) widget.onChanged();
+        if (edited == true) onChanged();
         return;
       }
 
@@ -73,60 +75,60 @@ class _GoalActionsMenuState extends State<GoalActionsMenu> {
           ],
         ),
       );
-      if (!mounted || confirmed != true) return;
+      if (confirmed != true) return;
       if (deleting) {
-        final removed = await widget.repository.delete(
+        final removed = await repository.delete(
           entry.key,
           expectedRecordCount: entry.recordCount,
         );
-        if (!mounted) return;
         if (!removed) {
-          _notice('記録件数が変わったため、目標を表示し直しました。');
-        } else {
-          widget.onDeleted?.call();
+          notice('記録件数が変わったため、目標を表示し直しました。');
+        } else if (context.mounted &&
+            ModalRoute.of(context)?.isCurrent == true) {
+          onDeleted?.call();
         }
       } else {
-        await widget.repository.close(entry.key, widget.today());
+        await repository.close(entry.key, today());
       }
-      if (mounted) widget.onChanged();
+      onChanged();
     } on ArgumentError {
-      if (mounted) _notice('目標の期間と記録の日付を確認してください。');
+      notice('目標の期間と記録の日付を確認してください。');
     } catch (_) {
-      if (mounted) _notice('変更できませんでした。もう一度お試しください。');
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      notice('変更できませんでした。もう一度お試しください。');
     }
   }
 
-  void _notice(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-
   @override
   Widget build(BuildContext context) {
-    final entry = widget.entry;
-    if (entry == null && widget.onRevise == null) {
+    final entry = this.entry;
+    if (entry == null && onRevise == null) {
       return const SizedBox.shrink();
     }
-    return PopupMenuButton<_GoalAction>(
-      tooltip: '目標の操作',
-      enabled: !_busy,
-      onSelected: _select,
-      itemBuilder: (_) => [
-        if (entry != null)
-          const PopupMenuItem(value: _GoalAction.edit, child: Text('目標を編集')),
-        if (widget.onRevise != null)
-          const PopupMenuItem(
-            value: _GoalAction.conditions,
-            child: Text('目標条件を変更'),
-          ),
-        if (entry != null &&
-            entry.closedOn == null &&
-            !calendarDay(widget.today()).isBefore(entry.startsOn))
-          const PopupMenuItem(value: _GoalAction.close, child: Text('目標を終了')),
-        if (entry != null)
-          const PopupMenuItem(value: _GoalAction.delete, child: Text('目標を削除')),
-      ],
+    return ValueListenableBuilder<bool>(
+      valueListenable: busy,
+      builder: (context, busy, _) => PopupMenuButton<_GoalAction>(
+        tooltip: '目標の操作',
+        enabled: !busy,
+        onSelected: (action) => run(() => _select(context, action)),
+        itemBuilder: (_) => [
+          if (entry != null)
+            const PopupMenuItem(value: _GoalAction.edit, child: Text('目標を編集')),
+          if (onRevise != null)
+            const PopupMenuItem(
+              value: _GoalAction.conditions,
+              child: Text('目標条件を変更'),
+            ),
+          if (entry != null &&
+              entry.closedOn == null &&
+              !calendarDay(today()).isBefore(entry.startsOn))
+            const PopupMenuItem(value: _GoalAction.close, child: Text('目標を終了')),
+          if (entry != null)
+            const PopupMenuItem(
+              value: _GoalAction.delete,
+              child: Text('目標を削除'),
+            ),
+        ],
+      ),
     );
   }
 }

@@ -387,9 +387,19 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
       _database.goals,
     )..where((table) => table.id.equals(goalId))).getSingleOrNull();
     if (row == null) throw StateError('A goal must be created first.');
-    final entry = _toDomain(row)
-        .newContribution(count: count, today: today, day: day);
-    final source = previousDay == null ? entry.day : calendarDay(previousDay);
+    final source = calendarDay(previousDay ?? day ?? today);
+    final previousCount = previousDay != null && count > CumulativeGoal.maxCount
+        ? await _sumCounts(
+            goalId,
+            (table) => table.day.equals(_dateText(source)),
+          )
+        : null;
+    final entry = _toDomain(row).newContribution(
+      count: count,
+      today: today,
+      day: day,
+      previousCount: previousCount,
+    );
     if (source != entry.day) {
       final destination = _database.select(_database.contributions)
         ..where((table) => _onDay(table, goalId, entry.day))
@@ -397,6 +407,13 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
       if (await destination.getSingleOrNull() != null) {
         throw ArgumentError('The destination day already has a contribution.');
       }
+    }
+    final otherDays = await _sumCounts(
+      goalId,
+      (table) => table.day.equals(_dateText(source)).not(),
+    );
+    if (count > CumulativeGoal.maxTotalCount - otherDays) {
+      throw ArgumentError('The total exceeds the integer storage range.');
     }
     final deleted = await _deleteDay(goalId, source);
     if (previousDay != null && deleted == 0) {
@@ -414,6 +431,18 @@ class DriftCumulativeGoalRepository implements CumulativeGoalRepository {
     final deleted = await _deleteDay(goalId, calendarDay(day));
     if (deleted == 0) throw StateError('Contribution not found.');
   });
+
+  Future<int> _sumCounts(
+    int goalId,
+    Expression<bool> Function(Contributions) filter,
+  ) async {
+    final table = _database.contributions;
+    final sum = table.count.sum();
+    final query = _database.selectOnly(table)
+      ..addColumns([sum])
+      ..where(table.goalId.equals(goalId) & filter(table));
+    return (await query.getSingle()).read(sum) ?? 0;
+  }
 
   Future<int> _deleteDay(int goalId, DateTime day) => (_database.delete(
     _database.contributions,

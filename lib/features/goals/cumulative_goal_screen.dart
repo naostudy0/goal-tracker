@@ -69,6 +69,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   late Timer _midnightTimer;
   late final _referenceDay = ValueNotifier(calendarDay(widget.today()));
   final _savingHabits = <int>{};
+  final _managingGoal = ValueNotifier(false);
   bool _openingJournal = false;
   int _tab = 0;
   late int _year = widget.today().year;
@@ -93,6 +94,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     _midnightTimer.cancel();
     _referenceDay.dispose();
     _goals.dispose();
+    _managingGoal.dispose();
     _lifecycle.dispose();
     super.dispose();
   }
@@ -110,12 +112,23 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   void _reload() {
+    if (!mounted) return;
     final pending = _loadGoals();
     _midnightTimer.cancel();
     setState(() {
       _goals.value = pending;
       _updateDayAndScheduleRefresh();
     });
+  }
+
+  Future<void> _runGoalAction(Future<void> Function() action) async {
+    if (!mounted || _managingGoal.value) return;
+    setState(() => _managingGoal.value = true);
+    try {
+      await action();
+    } finally {
+      if (mounted) setState(() => _managingGoal.value = false);
+    }
   }
 
   Future<void> _chooseGoalKind() async {
@@ -187,6 +200,10 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
   }
 
   Future<void> _openGoalDetail(GoalKey key) async {
+    if (key.kind == GoalKind.habit) {
+      if (_savingHabits.contains(key.id)) return;
+      ScaffoldMessenger.of(context).clearSnackBars();
+    }
     await Navigator.push<void>(
       context,
       MaterialPageRoute(
@@ -201,16 +218,29 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   body: _message('目標を読み込めませんでした。', 'やり直す', _reload),
                 );
               }
-              if (!snapshot.hasData) {
-                return Scaffold(
-                  appBar: AppBar(title: const Text('目標の詳細')),
-                  body: const Center(child: CircularProgressIndicator()),
-                );
-              }
-              return ValueListenableBuilder(
-                valueListenable: _referenceDay,
-                builder: (context, today, _) =>
-                    _detail(context, key, snapshot.data!, today),
+              final refreshing =
+                  snapshot.connectionState != ConnectionState.done;
+              final loading = Scaffold(
+                appBar: AppBar(title: const Text('目標の詳細')),
+                body: const Center(child: CircularProgressIndicator()),
+              );
+              final data = snapshot.data;
+              if (data == null) return loading;
+
+              // Keep the selected month while hiding controls backed by stale data.
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  Offstage(
+                    offstage: refreshing,
+                    child: ValueListenableBuilder(
+                      valueListenable: _referenceDay,
+                      builder: (context, today, _) =>
+                          _detail(context, key, data, today),
+                    ),
+                  ),
+                  if (refreshing) loading,
+                ],
               );
             },
           ),
@@ -238,6 +268,8 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
       repository: widget.library,
       today: widget.today,
       onChanged: _reload,
+      busy: _managingGoal,
+      run: _runGoalAction,
       onDeleted: () => Navigator.pop(context),
       onRevise: onRevise,
     );
@@ -316,6 +348,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             readOnly: readOnly,
             repository: widget.manualRepository,
             today: widget.today,
+            referenceDay: _referenceDay,
             menu: menu(),
             extras: extras,
             onChanged: _reload,
@@ -330,6 +363,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             readOnly: readOnly,
             repository: widget.latestRepository,
             today: widget.today,
+            referenceDay: _referenceDay,
             menu: menu(),
             extras: extras,
             onChanged: _reload,
@@ -397,6 +431,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             goal: entry,
             repository: repository,
             today: widget.today,
+            referenceDay: _referenceDay,
           ),
         ),
       );
@@ -580,6 +615,8 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   if (_tab == 1) {
                     return GoalLibraryView(
                       entries: catalog,
+                      busy: _managingGoal,
+                      run: _runGoalAction,
                       repository: widget.library,
                       today: widget.today,
                       year: _year,
@@ -643,10 +680,12 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                                     calendarDay(widget.today()),
                                     performed: true,
                                   ),
-                            onHistory: () => _openGoalDetail((
-                              kind: GoalKind.habit,
-                              id: item.id,
-                            )),
+                            onHistory: _savingHabits.contains(item.id)
+                                ? null
+                                : () => _openGoalDetail((
+                                    kind: GoalKind.habit,
+                                    id: item.id,
+                                  )),
                           ),
                         ),
                     for (final item in allGoals)
@@ -902,7 +941,6 @@ class _CumulativeSummary extends StatelessWidget {
         LinearProgressIndicator(
           value: progress.ratio.clamp(0, 1).toDouble(),
           semanticsLabel: '達成率',
-          semanticsValue: percent,
         ),
         const SizedBox(height: 4),
         Wrap(

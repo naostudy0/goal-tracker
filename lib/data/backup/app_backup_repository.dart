@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:drift/drift.dart' show Variable;
-
+import 'package:drift/drift.dart' show QueryExecutor, Variable;
 import 'package:drift/native.dart';
 
 import '../../domain/app_backup.dart';
@@ -18,14 +17,19 @@ import 'backup_json.dart';
 
 const _format = 'goal-tracker-all';
 const _version = 1;
+const _sqliteConstraint = 19;
 
 typedef _BackupRow = Map<String, Object?>;
 typedef _BackupTables = Map<String, List<_BackupRow>>;
 
 class DriftAppBackupRepository implements AppBackupRepository {
-  DriftAppBackupRepository(this._db);
+  DriftAppBackupRepository(
+    this._db, {
+    this._openValidationDatabase = NativeDatabase.new,
+  });
 
   final GoalDatabase _db;
+  final QueryExecutor Function(File) _openValidationDatabase;
 
   @override
   Future<void> export(DateTime now, BackupTextWriter write) =>
@@ -78,24 +82,27 @@ class DriftAppBackupRepository implements AppBackupRepository {
     final directory = await Directory.systemTemp.createTemp(
       'goal-backup-stage-',
     );
-    final staging = _BackupValidationDatabase(
-      File.fromUri(directory.uri.resolve('validation.sqlite')),
-    );
     try {
-      await staging.transaction(() async {
-        await _insert(staging, data);
-        await _validate(staging, data);
-      });
-    } on FormatException {
-      rethrow;
-    } catch (_) {
-      throw const FormatException('Backup contains inconsistent records.');
-    } finally {
+      final staging = _BackupValidationDatabase(
+        _openValidationDatabase(
+          File.fromUri(directory.uri.resolve('validation.sqlite')),
+        ),
+      );
       try {
-        await staging.close();
+        await staging.transaction(() async {
+          await _insert(staging, data);
+          await _validate(staging, data);
+        });
+      } on ArgumentError {
+        throw const FormatException('Backup contains inconsistent records.');
+      } on SqliteException catch (error) {
+        if (error.resultCode != _sqliteConstraint) rethrow;
+        throw const FormatException('Backup contains inconsistent records.');
       } finally {
-        await directory.delete(recursive: true);
+        await staging.close();
       }
+    } finally {
+      await directory.delete(recursive: true);
     }
 
     int count(String name) => data[name]!.length;
@@ -153,7 +160,7 @@ class DriftAppBackupRepository implements AppBackupRepository {
 }
 
 class _BackupValidationDatabase extends GoalDatabase {
-  _BackupValidationDatabase(File file) : super(NativeDatabase(file));
+  _BackupValidationDatabase(super.executor);
 }
 
 final class _PreparedBackup implements PreparedAppBackup {

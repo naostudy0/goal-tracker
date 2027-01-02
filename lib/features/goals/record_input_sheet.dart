@@ -34,18 +34,46 @@ class RecordInputSheet extends StatelessWidget {
     child: SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 12),
-            Flexible(child: SingleChildScrollView(child: content)),
-            const SizedBox(height: 8),
-            save,
-            OverflowBar(children: [?delete, cancel]),
-          ],
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Flexible(
+                child: SingleChildScrollView(
+                  primary: false,
+                  padding: const EdgeInsets.only(top: 16, bottom: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      content,
+                    ],
+                  ),
+                ),
+              ),
+              // Wrapped actions can scroll on short screens with large text.
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: constraints.maxHeight * 2 / 3,
+                ),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: OverflowBar(
+                    alignment: MainAxisAlignment.end,
+                    overflowAlignment: OverflowBarAlignment.end,
+                    spacing: 8,
+                    children: [?delete, cancel, save],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     ),

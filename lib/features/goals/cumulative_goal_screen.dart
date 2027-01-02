@@ -449,12 +449,6 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
             tooltip: '目標を追加',
             icon: const Icon(Icons.add),
           ),
-        if (_tab == 0)
-          IconButton(
-            onPressed: _openBackup,
-            tooltip: 'バックアップ',
-            icon: const Icon(Icons.save_alt),
-          ),
       ],
     ),
     bottomNavigationBar: NavigationBar(

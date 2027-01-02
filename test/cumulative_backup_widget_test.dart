@@ -43,7 +43,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('バックアップ'));
+    await tester.tap(find.text('設定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('バックアップ'));
     await tester.pumpAndSettle();
   }
 
@@ -137,6 +139,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.tap(find.text('復元する'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('ホーム'));
+    await tester.pumpAndSettle();
     expect(find.text('残り 75 回'), findsOneWidget);
     expect((await repository.loadAll()).single.goal.contributions.length, 1);
   });
@@ -159,16 +163,18 @@ void main() {
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'ホーム'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, '設定'), findsOneWidget);
 
       files.openError = null;
       files.selected = codec.encode(source);
-      await tester.tap(find.byTooltip('バックアップ'));
+      await tester.tap(find.text('バックアップ'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('バックアップを選ぶ'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
       await tester.tap(find.text('復元する'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ホーム'));
       await tester.pumpAndSettle();
       expect(find.text('残り 75 回'), findsOneWidget);
     },

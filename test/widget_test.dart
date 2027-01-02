@@ -320,6 +320,19 @@ void main() {
     expect(find.text('残り 100 回'), findsOneWidget);
     await tester.tap(find.text('回数を記録'));
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    final view = tester.view;
+    view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(view.resetViewInsets);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, '保存');
+    expect(save.hitTestable(), findsOneWidget);
+    final keyboardTop =
+        (view.physicalSize.height - view.viewInsets.bottom) /
+        view.devicePixelRatio;
+    expect(tester.getRect(save).bottom, lessThanOrEqualTo(keyboardTop));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField), '-25');
     await tester.tap(find.text('保存'));
     await tester.pumpAndSettle();
@@ -391,6 +404,63 @@ void main() {
     await tester.tap(edit);
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextFormField, '35'), findsOneWidget);
+  });
+
+  testWidgets('edits a count with the keyboard open in landscape', (
+    tester,
+  ) async {
+    final today = DateTime.utc(2027, 1, 3);
+    final repository = FakeCumulativeGoalRepository([
+      CumulativeGoal(
+        name: 'スクワット',
+        target: 100,
+        startsOn: today,
+        contributions: [Contribution(day: today, count: 25)],
+      ),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: repository,
+        habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        today: () => today,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('回数を編集'));
+    await tester.pumpAndSettle();
+
+    final view = tester.view;
+    view.devicePixelRatio = 2;
+    view.physicalSize = const Size(1600, 720);
+    view.viewInsets = const FakeViewPadding(bottom: 440);
+    addTearDown(view.resetDevicePixelRatio);
+    addTearDown(view.resetPhysicalSize);
+    addTearDown(view.resetViewInsets);
+    await tester.pumpAndSettle();
+
+    final input = find.byType(TextFormField);
+    await tester.ensureVisible(input);
+    await tester.pumpAndSettle();
+    final keyboardTop =
+        (view.physicalSize.height - view.viewInsets.bottom) /
+        view.devicePixelRatio;
+    final save = find.widgetWithText(FilledButton, '保存');
+    for (final control in [
+      input,
+      find.widgetWithText(TextButton, '削除'),
+      find.widgetWithText(TextButton, 'キャンセル'),
+      save,
+    ]) {
+      expect(control.hitTestable(), findsOneWidget);
+      expect(tester.getRect(control).bottom, lessThanOrEqualTo(keyboardTop));
+    }
+    await tester.enterText(input, '35');
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(await repository.loadDailyCounts(1), {today: 35});
   });
 
   testWidgets('adds another cumulative goal and records against its own card', (

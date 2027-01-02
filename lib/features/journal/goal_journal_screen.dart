@@ -7,6 +7,7 @@ import '../../domain/goal_journal.dart';
 import '../../domain/goal_library.dart';
 import '../../domain/latest_value_goal.dart';
 import '../goals/dated_entry_dialog.dart';
+import '../goals/record_input_sheet.dart';
 
 class GoalJournalScreen extends StatefulWidget {
   const GoalJournalScreen({
@@ -48,10 +49,9 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
   }
 
   Future<void> _record(Journal journal, [JournalEntry? saved]) async {
-    final changed = await showDialog<bool>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => _JournalEntryDialog(
+    final changed = await showRecordInputSheet(
+      context,
+      (_) => _JournalEntryDialog(
         goal: widget.goal,
         repository: widget.repository,
         today: widget.today,
@@ -407,6 +407,8 @@ class _JournalEntryDialogState extends State<_JournalEntryDialog> {
 
   @override
   Widget build(BuildContext context) => DatedEntryDialog(
+    goalName: widget.goal.name,
+    inSheet: true,
     title: widget.saved == null ? '記録を追加' : '記録を編集',
     today: widget.today,
     firstDate: _firstRecordableDay(widget.goal, widget.today()),

@@ -5,6 +5,7 @@ import '../../domain/calendar_day.dart';
 import '../../domain/manual_goal.dart';
 import '../../domain/manual_goal_repository.dart';
 import '../goals/dated_entry_dialog.dart';
+import '../goals/record_input_sheet.dart';
 import '../goals/goal_setup_dialog.dart';
 import '../goals/home_goal_card.dart';
 
@@ -32,10 +33,9 @@ Future<bool?> showManualActivity(
   required ManualGoalRepository repository,
   required DateTime Function() today,
   SavedManualActivity? entry,
-}) => showDialog<bool>(
-  context: context,
-  barrierDismissible: false,
-  builder: (_) => _ManualActivityDialog(
+}) => showRecordInputSheet(
+  context,
+  (_) => _ManualActivityDialog(
     savedGoal: goal,
     repository: repository,
     today: today,
@@ -382,6 +382,8 @@ class _ManualActivityDialogState extends State<_ManualActivityDialog> {
 
   @override
   Widget build(BuildContext context) => DatedEntryDialog(
+    goalName: widget.savedGoal.goal.name,
+    inSheet: true,
     title: widget.entry == null ? '活動を記録' : '活動を訂正',
     today: widget.today,
     firstDate: widget.savedGoal.goal.startsOn,

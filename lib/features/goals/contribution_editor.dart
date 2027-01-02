@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cumulative_goal.dart';
 import '../../domain/cumulative_goal_repository.dart';
+import 'record_input_sheet.dart';
 
 String? validateCount(
   String? text, {
@@ -33,10 +34,9 @@ Future<bool?> showContributionEditor(
   required DateTime day,
   int? savedCount,
   Map<DateTime, int>? calendarCounts,
-}) => showDialog<bool>(
-  context: context,
-  barrierDismissible: false,
-  builder: (context) => _ContributionEditor(
+}) => showRecordInputSheet(
+  context,
+  (context) => _ContributionEditor(
     repository: repository,
     savedGoal: savedGoal,
     today: today,
@@ -183,9 +183,8 @@ class _ContributionEditorState extends State<_ContributionEditor> {
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
-    child: AlertDialog(
-      scrollable: true,
-      title: Text(widget.savedCount == null ? '記録を追加' : '記録を編集'),
+    child: RecordInputSheet(
+      title: widget.savedCount == null ? '記録を追加' : '記録を編集',
       content: Form(
         key: _form,
         child: Column(
@@ -229,18 +228,20 @@ class _ContributionEditorState extends State<_ContributionEditor> {
           ],
         ),
       ),
-      actions: [
-        if (widget.savedCount != null)
-          TextButton(
-            onPressed: _busy ? null : _delete,
-            child: const Text('削除'),
-          ),
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('キャンセル'),
-        ),
-        FilledButton(onPressed: _busy ? null : _save, child: const Text('保存')),
-      ],
+      delete: widget.savedCount == null
+          ? null
+          : TextButton(
+              onPressed: _busy ? null : _delete,
+              child: const Text('削除'),
+            ),
+      cancel: TextButton(
+        onPressed: _busy ? null : () => Navigator.pop(context),
+        child: const Text('キャンセル'),
+      ),
+      save: FilledButton(
+        onPressed: _busy ? null : _save,
+        child: Text(_busy ? '保存中…' : '保存'),
+      ),
     ),
   );
 }

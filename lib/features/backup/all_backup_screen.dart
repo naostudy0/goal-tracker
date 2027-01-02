@@ -52,7 +52,6 @@ class _AllBackupScreenState extends State<AllBackupScreen> {
       if (!mounted) return;
       setState(() {
         _error = switch (error.code) {
-          'file_too_large' => 'ファイルは1 MiB以下にしてください。',
           'file_timeout' => timeout,
           'file_busy' => '前のファイル操作が終了してからやり直してください。',
           _ => failure,
@@ -67,12 +66,10 @@ class _AllBackupScreenState extends State<AllBackupScreen> {
 
   Future<void> _export() => _run(
     () async {
-      final bytes = await widget.repository.export(widget.now());
-      if (!mounted) return;
       final saved = await widget.files.save(
         mimeType: _mimeType,
         fileName: 'goal-tracker-all.json',
-        contents: bytes,
+        write: (write) => widget.repository.export(widget.now(), write),
       );
       if (mounted && saved) {
         ScaffoldMessenger.of(context)
@@ -81,15 +78,16 @@ class _AllBackupScreenState extends State<AllBackupScreen> {
     },
     failure: '書き出せませんでした。保存先に不完全なファイルが残っていないか確認してください。',
     timeout: '保存先から応答がありません。不完全なファイルが残っていないか確認し、別の保存先を試してください。',
-    invalidFile: '全件バックアップが1 MiBを超えるため書き出せません。',
+    invalidFile: '全件バックアップを書き出せませんでした。',
   );
 
   Future<void> _import() => _run(
     () async {
-      final bytes = await widget.files.open(mimeType: _mimeType);
-      if (!mounted || bytes == null) return;
-      final backup = await widget.repository.inspect(bytes);
-      if (!mounted) return;
+      final backup = await widget.files.open(
+        mimeType: _mimeType,
+        read: widget.repository.inspect,
+      );
+      if (!mounted || backup == null) return;
 
       final counts = backup.counts;
       final confirmed = await showDialog<bool>(
@@ -121,7 +119,7 @@ class _AllBackupScreenState extends State<AllBackupScreen> {
       Navigator.pop(context, true);
       messenger.showSnackBar(const SnackBar(content: Text('全件バックアップを復元しました。')));
     },
-    failure: '復元できませんでした。もう一度お試しください。',
+    failure: '復元できませんでした。端末の空き容量とファイルへのアクセスを確認してください。',
     timeout: 'ファイルの読み込みが時間内に終わりませんでした。',
     invalidFile: 'このファイルを復元できません。Goal Trackerの全件バックアップを選んでください。',
   );

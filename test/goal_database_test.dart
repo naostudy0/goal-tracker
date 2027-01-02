@@ -210,7 +210,11 @@ void main() {
     final allDatabase = GoalDatabase(NativeDatabase.memory());
     addTearDown(allDatabase.close);
     final allBackup = DriftAppBackupRepository(allDatabase);
-    final bytes = await DriftAppBackupRepository(database).export(third);
+    final buffer = StringBuffer();
+    await DriftAppBackupRepository(database).export(third, (text) async {
+      buffer.write(text);
+    });
+    final bytes = Stream.value(utf8.encode(buffer.toString()));
     expect(
       await allBackup.restoreIntoEmpty(await allBackup.inspect(bytes)),
       isTrue,

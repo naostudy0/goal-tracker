@@ -1,6 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:drift/drift.dart' show QueryExecutor, Variable;
 import 'package:drift/native.dart';
 
 import '../../domain/app_backup.dart';
@@ -12,68 +13,96 @@ import '../goal_journal_repository.dart';
 import '../goal_library.dart';
 import '../latest_value_repository.dart';
 import '../manual_goal_repository.dart';
+import 'backup_json.dart';
 
 const _format = 'goal-tracker-all';
 const _version = 1;
-const _maxBytes = 1024 * 1024;
+const _sqliteConstraint = 19;
 
 typedef _BackupRow = Map<String, Object?>;
 typedef _BackupTables = Map<String, List<_BackupRow>>;
 
 class DriftAppBackupRepository implements AppBackupRepository {
-  DriftAppBackupRepository(this._db);
+  DriftAppBackupRepository(
+    this._db, {
+    this._openValidationDatabase = NativeDatabase.new,
+  });
 
   final GoalDatabase _db;
+  final QueryExecutor Function(File) _openValidationDatabase;
 
   @override
-  Future<Uint8List> export(DateTime now) async {
-    final tables = await _db.transaction(() async {
-      final data = <String, List<_BackupRow>>{};
-      for (final entry in _schema.entries) {
-        final name = entry.key;
-        final columns = entry.value.keys.join(', ');
-        final order = switch (name) {
-          'daily_habit_checks' => 'habit_id, day',
-          'goal_profiles' => 'kind, goal_id',
-          'journal_values' => 'entry_id, field_id',
-          _ => 'id',
-        };
-        final rows = await _db
-            .customSelect('SELECT $columns FROM $name ORDER BY $order')
-            .get();
-        data[name] = [
-          for (final row in rows) Map<String, Object?>.of(row.data),
-        ];
+  Future<void> export(DateTime now, BackupTextWriter write) =>
+      _db.transaction(() async {
+        final timestamp = jsonEncode(now.toUtc().toIso8601String());
+        await write(
+          '{"format":"$_format","formatVersion":$_version,'
+          '"exportedAt":$timestamp,"tables":{',
+        );
+        var separator = '';
+        for (final entry in _schema.entries) {
+          await write('$separator"${entry.key}":');
+          await writeBackupArray(
+            _exportRows(entry.key, entry.value.keys),
+            (row) => row,
+            write,
+          );
+          separator = ',';
+        }
+        await write('}}');
+      });
+
+  Stream<_BackupRow> _exportRows(
+    String table,
+    Iterable<String> columns,
+  ) async* {
+    const pageSize = 256;
+    final names = columns.join(', ');
+    int? last;
+    while (true) {
+      final filter = last == null ? '' : 'WHERE rowid > ?';
+      final rows = await _db
+          .customSelect(
+            'SELECT rowid AS backup_rowid, $names FROM $table $filter '
+            'ORDER BY rowid LIMIT $pageSize',
+            variables: [if (last != null) Variable(last)],
+          )
+          .get();
+      for (final row in rows) {
+        last = row.read<int>('backup_rowid');
+        yield {for (final column in columns) column: row.data[column]};
       }
-      return data;
-    });
-    final bytes = JsonUtf8Encoder().convert({
-      'format': _format,
-      'formatVersion': _version,
-      'exportedAt': now.toUtc().toIso8601String(),
-      'tables': tables,
-    });
-    if (bytes.length > _maxBytes) {
-      throw const FormatException('Backup exceeds the file size limit.');
+      if (rows.length < pageSize) return;
     }
-    return Uint8List.fromList(bytes);
   }
 
   @override
-  Future<PreparedAppBackup> inspect(Uint8List bytes) async {
-    final data = _decode(bytes);
-    final staging = _BackupValidationDatabase();
+  Future<PreparedAppBackup> inspect(Stream<List<int>> contents) async {
+    final data = _decode(await readBackupJson(contents));
+    final directory = await Directory.systemTemp.createTemp(
+      'goal-backup-stage-',
+    );
     try {
-      await staging.transaction(() async {
-        await _insert(staging, data);
-        await _validate(staging, data);
-      });
-    } on FormatException {
-      rethrow;
-    } catch (_) {
-      throw const FormatException('Backup contains inconsistent records.');
+      final staging = _BackupValidationDatabase(
+        _openValidationDatabase(
+          File.fromUri(directory.uri.resolve('validation.sqlite')),
+        ),
+      );
+      try {
+        await staging.transaction(() async {
+          await _insert(staging, data);
+          await _validate(staging, data);
+        });
+      } on ArgumentError {
+        throw const FormatException('Backup contains inconsistent records.');
+      } on SqliteException catch (error) {
+        if (error.resultCode != _sqliteConstraint) rethrow;
+        throw const FormatException('Backup contains inconsistent records.');
+      } finally {
+        await staging.close();
+      }
     } finally {
-      await staging.close();
+      await directory.delete(recursive: true);
     }
 
     int count(String name) => data[name]!.length;
@@ -131,7 +160,7 @@ class DriftAppBackupRepository implements AppBackupRepository {
 }
 
 class _BackupValidationDatabase extends GoalDatabase {
-  _BackupValidationDatabase() : super(NativeDatabase.memory());
+  _BackupValidationDatabase(super.executor);
 }
 
 final class _PreparedBackup implements PreparedAppBackup {
@@ -142,11 +171,7 @@ final class _PreparedBackup implements PreparedAppBackup {
   final BackupCounts counts;
 }
 
-_BackupTables _decode(Uint8List bytes) {
-  if (bytes.isEmpty || bytes.length > _maxBytes) {
-    throw const FormatException('Invalid backup size.');
-  }
-  final root = jsonDecode(utf8.decode(bytes));
+_BackupTables _decode(Object? root) {
   if (root is! Map<String, Object?> ||
       root.length != 4 ||
       root['format'] != _format ||
@@ -177,7 +202,7 @@ _BackupTables _decode(Uint8List bytes) {
           throw const FormatException('Invalid backup field.');
         }
       }
-      table.add(Map.unmodifiable(row));
+      table.add(row);
     }
     decoded[entry.key] = List.unmodifiable(table);
   }

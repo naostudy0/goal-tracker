@@ -1,60 +1,82 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import '../../domain/app_backup.dart';
 import '../../domain/cumulative_goal.dart';
+import 'backup_json.dart';
 
 /// The interchange format for the single cumulative goal prototype.
 final class CumulativeBackupCodec {
   const CumulativeBackupCodec();
 
-  static const maxFileBytes = 1024 * 1024;
   static const _format = 'goal-tracker-cumulative';
   static const _originalVersion = 1;
   static const _revisionVersion = 2;
   static final _calendarDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-  Uint8List encode(CumulativeGoal goal) {
-    final bytes = JsonUtf8Encoder().convert({
-      'format': _format,
-      'formatVersion': goal.revisions.length == 1
-          ? _originalVersion
-          : _revisionVersion,
-      'goal': {
-        'name': goal.name,
-        'target': goal.target,
-        'startsOn': _writeDate(goal.startsOn),
-        'endsOn': switch (goal.endsOn) {
-          final day? => _writeDate(day),
-          null => null,
-        },
-        'contributions': [
-          for (final entry in goal.contributions)
-            {'day': _writeDate(entry.day), 'count': entry.count},
-        ],
-        if (goal.revisions.length > 1)
-          'revisions': [
-            for (final revision in goal.revisions)
-              {
-                'effectiveOn': _writeDate(revision.effectiveOn),
-                'target': revision.target,
-                'endsOn': revision.endsOn == null
-                    ? null
-                    : _writeDate(revision.endsOn!),
-              },
-          ],
-      },
-    });
-    if (bytes.length > maxFileBytes) {
-      throw const FormatException('Backup exceeds the file size limit.');
+  Future<void> write(CumulativeGoal goal, BackupTextWriter write) async {
+    final metadata = jsonEncode(_goalMetadata(goal));
+    await write(
+      '{"format":"$_format","formatVersion":${_version(goal)},'
+      '"goal":${metadata.substring(0, metadata.length - 1)},"contributions":',
+    );
+    await writeBackupArray(
+      Stream.fromIterable(goal.contributions),
+      _encodeContribution,
+      write,
+    );
+    if (goal.revisions.length > 1) {
+      await write(',"revisions":');
+      await writeBackupArray(
+        Stream.fromIterable(goal.revisions),
+        _encodeRevision,
+        write,
+      );
     }
-    return Uint8List.fromList(bytes);
+    await write('}}');
   }
 
-  CumulativeGoal decode(Uint8List bytes) {
-    if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      throw const FormatException('Invalid backup size.');
-    }
-    final document = jsonDecode(utf8.decode(bytes));
+  Uint8List encode(CumulativeGoal goal) => Uint8List.fromList(
+    JsonUtf8Encoder().convert({
+      'format': _format,
+      'formatVersion': _version(goal),
+      'goal': {
+        ..._goalMetadata(goal),
+        'contributions': goal.contributions.map(_encodeContribution).toList(),
+        if (goal.revisions.length > 1)
+          'revisions': goal.revisions.map(_encodeRevision).toList(),
+      },
+    }),
+  );
+
+  int _version(CumulativeGoal goal) =>
+      goal.revisions.length == 1 ? _originalVersion : _revisionVersion;
+
+  Map<String, Object?> _goalMetadata(CumulativeGoal goal) => {
+    'name': goal.name,
+    'target': goal.target,
+    'startsOn': _writeDate(goal.startsOn),
+    'endsOn': goal.endsOn == null ? null : _writeDate(goal.endsOn!),
+  };
+
+  Map<String, Object?> _encodeContribution(Contribution entry) => {
+    'day': _writeDate(entry.day),
+    'count': entry.count,
+  };
+
+  Map<String, Object?> _encodeRevision(CumulativeRevision revision) => {
+    'effectiveOn': _writeDate(revision.effectiveOn),
+    'target': revision.target,
+    'endsOn': revision.endsOn == null ? null : _writeDate(revision.endsOn!),
+  };
+
+  Future<CumulativeGoal> read(Stream<List<int>> contents) async =>
+      _decode(await readBackupJson(contents));
+
+  CumulativeGoal decode(Uint8List bytes) =>
+      _decode(jsonDecode(utf8.decode(bytes)));
+
+  CumulativeGoal _decode(Object? document) {
     if (document is! Map<String, Object?> ||
         document['format'] != _format ||
         document['formatVersion'] is! int ||

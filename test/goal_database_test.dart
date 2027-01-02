@@ -1,8 +1,11 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:goal_tracker/data/backup/app_backup_repository.dart';
 import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
 import 'package:goal_tracker/data/goal_database.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
@@ -10,6 +13,30 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'support/schema_fixture.dart';
 
 void main() {
+  test('replaces the calendar day after an out-of-order save', () async {
+    final database = GoalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = DriftCumulativeGoalRepository(database);
+    final older = DateTime.utc(2027, 1, 1);
+    final newer = DateTime.utc(2027, 1, 2);
+    final goalId = await repository.create(
+      CumulativeGoal(name: 'テスト用の目標', target: 100, startsOn: older),
+    );
+
+    for (final (day, count) in [(newer, 20), (older, 10), (newer, 30)]) {
+      await repository.saveContribution(
+        goalId: goalId,
+        count: count,
+        today: newer,
+        day: day,
+      );
+    }
+
+    expect(await repository.loadDailyCounts(goalId), {older: 10, newer: 30});
+    final saved = (await repository.loadAll()).single.goal;
+    expect(saved.contributions, hasLength(2));
+  });
+
   test(
     'replaces a day total atomically and preserves other days and goals',
     () async {
@@ -115,6 +142,122 @@ void main() {
       expect(await repository.loadDailyCounts(otherId), {firstDay: 9});
     },
   );
+
+  test('keeps a legacy daily total through edits, moves and backups', () async {
+    final database = GoalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = DriftCumulativeGoalRepository(database);
+    final first = DateTime.utc(2027, 1, 1);
+    final second = DateTime.utc(2027, 1, 2);
+    final third = DateTime.utc(2027, 1, 3);
+    const total = 1200000000;
+    final goalId = await repository.create(
+      CumulativeGoal(
+        name: '旧版の架空目標',
+        target: 100,
+        startsOn: first,
+        contributions: [
+          Contribution(day: first, count: 600000000),
+          Contribution(day: first, count: 600000000),
+        ],
+      ),
+    );
+
+    await expectLater(
+      repository.saveContribution(goalId: goalId, count: total, today: third),
+      throwsArgumentError,
+    );
+    await expectLater(
+      repository.saveContribution(
+        goalId: goalId,
+        count: total + 1,
+        today: third,
+        day: first,
+        previousDay: first,
+      ),
+      throwsArgumentError,
+    );
+    expect(await repository.loadDailyCounts(goalId), {first: total});
+
+    for (final (source, destination) in [(first, first), (first, second)]) {
+      await repository.saveContribution(
+        goalId: goalId,
+        count: total,
+        today: third,
+        day: destination,
+        previousDay: source,
+      );
+      expect(await repository.loadDailyCounts(goalId), {destination: total});
+      expect(
+        (await repository.loadAll()).single.goal.contributions,
+        hasLength(1),
+      );
+    }
+
+    final saved = (await repository.loadAll()).single.goal;
+    final singleDatabase = GoalDatabase(NativeDatabase.memory());
+    addTearDown(singleDatabase.close);
+    final singleRepository = DriftCumulativeGoalRepository(singleDatabase);
+    const codec = CumulativeBackupCodec();
+    expect(
+      await singleRepository.restoreIntoEmpty(
+        codec.decode(codec.encode(saved)),
+      ),
+      isTrue,
+    );
+    expect(await singleRepository.loadDailyCounts(1), {second: total});
+
+    final allDatabase = GoalDatabase(NativeDatabase.memory());
+    addTearDown(allDatabase.close);
+    final allBackup = DriftAppBackupRepository(allDatabase);
+    final buffer = StringBuffer();
+    await DriftAppBackupRepository(database).export(third, (text) async {
+      buffer.write(text);
+    });
+    final bytes = Stream.value(utf8.encode(buffer.toString()));
+    expect(
+      await allBackup.restoreIntoEmpty(await allBackup.inspect(bytes)),
+      isTrue,
+    );
+    expect(
+      await DriftCumulativeGoalRepository(allDatabase).loadDailyCounts(goalId),
+      {second: total},
+    );
+  });
+
+  test('rejects counts that would overflow a cumulative total', () async {
+    final database = GoalDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repository = DriftCumulativeGoalRepository(database);
+    final first = DateTime.utc(2027, 1, 1);
+    final second = DateTime.utc(2027, 1, 2);
+    const limit = CumulativeGoal.maxTotalCount;
+    final goal = CumulativeGoal(
+      name: '集計範囲確認用の目標',
+      target: 100,
+      startsOn: first,
+      contributions: [Contribution(day: first, count: limit)],
+    );
+    final goalId = await repository.create(goal);
+
+    await expectLater(
+      repository.saveContribution(goalId: goalId, count: 1, today: second),
+      throwsArgumentError,
+    );
+    expect(await repository.loadDailyCounts(goalId), {first: limit});
+
+    const codec = CumulativeBackupCodec();
+    final json = utf8
+        .decode(codec.encode(goal))
+        .replaceFirst(
+          '"count":$limit}',
+          '"count":$limit},{"day":"2027-01-02","count":1}',
+        );
+    expect(
+      () => codec.decode(Uint8List.fromList(utf8.encode(json))),
+      throwsFormatException,
+    );
+  });
 
   test(
     'restores a backup into an empty database without replacing a goal',

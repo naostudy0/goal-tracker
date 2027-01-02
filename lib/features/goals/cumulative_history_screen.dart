@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../domain/cumulative_goal_repository.dart';
 import 'contribution_editor.dart';
+import 'cumulative_remaining_chart.dart';
 
 class CumulativeHistoryScreen extends StatefulWidget {
   const CumulativeHistoryScreen({
@@ -81,8 +82,11 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
                 valueListenable: widget.referenceDay,
                 builder: (context, today, _) {
                   final counts = snapshot.data!;
-                  final lastDay =
-                      widget.closedOn ?? lastRecordableDay(goal, today);
+                  var lastDay = lastRecordableDay(goal, today);
+                  if (widget.closedOn case final closedOn?
+                      when closedOn.isBefore(lastDay)) {
+                    lastDay = closedOn;
+                  }
                   final firstMonth = _monthStart(goal.startsOn);
                   var lastMonth = _monthStart(lastDay);
                   for (final day in counts.keys) {
@@ -145,6 +149,22 @@ class _CumulativeHistoryScreenState extends State<CumulativeHistoryScreen> {
                             ? (day, count) => _edit(day, count, counts)
                             : null,
                       ),
+                      if (!lastDay.isBefore(goal.startsOn))
+                        ExpansionTile(
+                          key: const PageStorageKey('history-chart'),
+                          title: const Text('残り回数のグラフ'),
+                          maintainState: true,
+                          children: [
+                            CumulativeRemainingChart(
+                              key: const PageStorageKey(
+                                'ideal-line-visibility',
+                              ),
+                              goal: goal,
+                              referenceDay: lastDay,
+                              dailyCounts: counts,
+                            ),
+                          ],
+                        ),
                     ],
                   );
                 },

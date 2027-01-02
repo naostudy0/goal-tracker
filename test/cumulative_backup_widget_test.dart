@@ -7,6 +7,8 @@ import 'package:goal_tracker/data/backup/backup_files.dart';
 import 'package:goal_tracker/data/backup/cumulative_backup_codec.dart';
 import 'package:goal_tracker/domain/app_backup.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
+import 'package:goal_tracker/domain/daily_habit.dart';
+import 'package:goal_tracker/domain/manual_goal.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_goal_library.dart';
@@ -28,12 +30,14 @@ void main() {
   Future<void> openBackup(
     WidgetTester tester,
     FakeCumulativeGoalRepository repository,
-    _Files files,
-  ) async {
+    _Files files, {
+    FakeDailyHabitRepository? habits,
+    FakeManualGoalRepository? manual,
+  }) async {
     await tester.pumpWidget(
       GoalTrackerApp(
-        habitRepository: FakeDailyHabitRepository(),
-        manualRepository: FakeManualGoalRepository(),
+        habitRepository: habits ?? FakeDailyHabitRepository(),
+        manualRepository: manual ?? FakeManualGoalRepository(),
         latestRepository: FakeLatestValueRepository(),
         library: FakeGoalLibrary(),
         repository: repository,
@@ -46,6 +50,43 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('バックアップ'));
     await tester.pumpAndSettle();
+  }
+
+  for (final (name, hasHabit, hasManual) in [
+    ('empty', false, false),
+    ('habit only', true, false),
+    ('manual goal only', false, true),
+  ]) {
+    testWidgets('matches restore eligibility in the test app: $name', (
+      tester,
+    ) async {
+      final habits = FakeDailyHabitRepository([
+        if (hasHabit) DailyHabit(name: '架空の習慣', startsOn: day),
+      ]);
+      final manual = FakeManualGoalRepository();
+      if (hasManual) {
+        await manual.create(ManualGoal(name: '架空の手動目標', startsOn: day));
+      }
+      final repository = FakeCumulativeGoalRepository.withOtherGoals(
+        hasOtherGoals: () async =>
+            (await habits.loadAll()).isNotEmpty ||
+            (await manual.loadAll()).isNotEmpty,
+      );
+
+      await openBackup(
+        tester,
+        repository,
+        _Files(),
+        habits: habits,
+        manual: manual,
+      );
+      final canRestore = !hasHabit && !hasManual;
+      expect(
+        find.text('バックアップを選ぶ'),
+        canRestore ? findsOneWidget : findsNothing,
+      );
+      expect(await repository.restoreIntoEmpty(source), canRestore);
+    });
   }
 
   testWidgets('exports only when a goal exists', (tester) async {

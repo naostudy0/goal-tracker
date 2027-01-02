@@ -144,7 +144,11 @@ class DriftGoalJournalRepository implements GoalJournalRepository {
     }
     final memo = note.trim();
     if (updated.isEmpty && memo.isEmpty) {
-      throw ArgumentError('A field value or note is required.');
+      if (previous == null) {
+        throw ArgumentError('A field value or note is required.');
+      }
+      await _deleteEntry(previous.id);
+      return;
     }
 
     final stamp = now.microsecondsSinceEpoch;
@@ -197,10 +201,14 @@ class DriftGoalJournalRepository implements GoalJournalRepository {
         await _db.requireOpenGoal(goal.kind, goal.id);
         final entry = await _entry(goal, entryId);
         _checkDay(goal, scope, _readDate(entry.day), today);
-        await (_db.delete(
-          _db.journalEntries,
-        )..where((row) => row.id.equals(entryId))).go();
+        await _deleteEntry(entry.id);
       });
+
+  Future<void> _deleteEntry(int entryId) async {
+    await (_db.delete(
+      _db.journalEntries,
+    )..where((row) => row.id.equals(entryId))).go();
+  }
 
   Future<int> _insertEntry(
     GoalKey goal,

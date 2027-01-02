@@ -2,12 +2,19 @@ import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
 
 class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
-  FakeCumulativeGoalRepository([Iterable<CumulativeGoal> goals = const []]) {
+  FakeCumulativeGoalRepository([Iterable<CumulativeGoal> goals = const []])
+    : this.withOtherGoals(goals: goals);
+
+  FakeCumulativeGoalRepository.withOtherGoals({
+    Iterable<CumulativeGoal> goals = const [],
+    this.hasOtherGoals,
+  }) {
     for (final goal in goals) {
       _insert(goal);
     }
   }
 
+  final Future<bool> Function()? hasOtherGoals;
   final _goals = <int, CumulativeGoal>{};
   final _history = <int, List<Contribution>>{};
 
@@ -39,11 +46,16 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
   Future<int> create(CumulativeGoal goal) async => _insert(goal);
 
   @override
-  Future<bool> canRestoreIntoEmpty() async => _goals.isEmpty;
+  Future<bool> canRestoreIntoEmpty() async {
+    if (_goals.isNotEmpty || (await hasOtherGoals?.call() ?? false)) {
+      return false;
+    }
+    return _goals.isEmpty;
+  }
 
   @override
   Future<bool> restoreIntoEmpty(CumulativeGoal goal) async {
-    if (_goals.isNotEmpty) return false;
+    if (!await canRestoreIntoEmpty() || _goals.isNotEmpty) return false;
     _insert(goal);
     return true;
   }
@@ -71,19 +83,28 @@ class FakeCumulativeGoalRepository implements CumulativeGoalRepository {
     DateTime? day,
     DateTime? previousDay,
   }) async {
+    final entries = _history[goalId]!;
+    final source = calendarDay(previousDay ?? day ?? today);
     final contribution = _goals[goalId]!.newContribution(
       count: count,
       today: today,
       day: day,
+      previousCount: previousDay == null
+          ? null
+          : dailyContributionCounts(entries)[source],
     );
-    final entries = _history[goalId]!;
-    final source = calendarDay(previousDay ?? contribution.day);
     if (source != contribution.day &&
         entries.any((entry) => entry.day == contribution.day)) {
       throw ArgumentError('The destination day already has a contribution.');
     }
     if (previousDay != null && !entries.any((entry) => entry.day == source)) {
       throw StateError('Contribution not found.');
+    }
+    final otherDays = entries
+        .where((entry) => entry.day != source)
+        .fold(0, (total, entry) => total + entry.count);
+    if (count > CumulativeGoal.maxTotalCount - otherDays) {
+      throw ArgumentError('The total exceeds the integer storage range.');
     }
     entries
       ..removeWhere((entry) => entry.day == source)

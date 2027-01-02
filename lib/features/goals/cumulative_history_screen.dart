@@ -322,6 +322,11 @@ class _CalendarDay extends StatelessWidget {
       (true, _) => colors.secondaryContainer,
       (false, _) => colors.surfaceContainerHigh,
     };
+    final border = today
+        ? Border.all(color: colors.primary, width: 2)
+        : editable
+        ? Border.all(color: colors.outlineVariant)
+        : null;
     final description = [
       date,
       if (today) '今日',
@@ -367,17 +372,14 @@ class _CalendarDay extends StatelessWidget {
               decoration: BoxDecoration(
                 color: background,
                 borderRadius: BorderRadius.circular(8),
-                border: today
-                    ? Border.all(color: colors.primary, width: 2)
-                    : editable
-                    ? Border.all(color: colors.outlineVariant)
-                    : null,
+                border: border,
               ),
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: listLayout ? 48 : 62),
                 child: Padding(
                   padding: EdgeInsets.symmetric(
-                    horizontal: listLayout ? 12 : 2,
+                    // Ink already insets its child by the border width.
+                    horizontal: listLayout ? 14 - (border?.top.width ?? 0) : 2,
                     vertical: 4,
                   ),
                   child: listLayout
@@ -386,21 +388,20 @@ class _CalendarDay extends StatelessWidget {
                             Expanded(
                               child: Wrap(
                                 spacing: 8,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
                                 children: [
                                   Text(
                                     dates.formatMediumDate(day),
                                     style: dateStyle,
                                   ),
                                   if (today) todayLabel,
+                                  ?number,
                                 ],
                               ),
                             ),
                             const SizedBox(width: 8),
                             icon,
-                            if (number != null) ...[
-                              const SizedBox(width: 4),
-                              Flexible(child: number),
-                            ],
                           ],
                         )
                       : Column(

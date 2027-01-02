@@ -117,7 +117,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('記録履歴'));
     await tester.pumpAndSettle();
-    Material cellFor(DateTime day) {
+    BoxDecoration cellFor(DateTime day) {
       final loc = MaterialLocalizations.of(tester.element(find.text('記録履歴')));
       final date = loc.formatFullDate(day);
       final cell = find.byWidgetPredicate(
@@ -125,22 +125,20 @@ void main() {
             widget is Semantics &&
             (widget.properties.label ?? '').startsWith('$date、'),
       );
-      return tester.widget<Material>(
-        find.descendant(of: cell, matching: find.byType(Material)),
-      );
+      return tester
+              .widget<Ink>(
+                find.descendant(of: cell, matching: find.byType(Ink)),
+              )
+              .decoration!
+          as BoxDecoration;
     }
 
     final available = cellFor(DateTime.utc(2027, 1, 2));
     final unavailable = cellFor(DateTime.utc(2027, 1, 4));
     expect(available.color, isNot(unavailable.color));
-    expect(
-      (available.shape! as RoundedRectangleBorder).side,
-      isNot(BorderSide.none),
-    );
-    expect(
-      (unavailable.shape! as RoundedRectangleBorder).side,
-      BorderSide.none,
-    );
+    expect(available.border, isNotNull);
+    expect(unavailable.border, isNull);
+    expect(find.text('今日'), findsOneWidget);
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -291,8 +289,82 @@ void main() {
       await tester.tap(find.byTooltip('次の月'));
       await tester.pumpAndSettle();
       expect(find.text('30 回'), findsNothing);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpAndSettle();
+      expect(find.byType(Table), findsNothing);
+      expect(find.text('今日'), findsOneWidget);
     },
   );
+
+  testWidgets('aligns history icons in the large-text date list', (
+    tester,
+  ) async {
+    final recordedDay = DateTime.utc(2027, 1, 1);
+    final today = DateTime.utc(2027, 1, 2);
+    final futureDay = DateTime.utc(2027, 1, 3);
+    const largeCount = 987654321;
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: FakeCumulativeGoalRepository([
+          CumulativeGoal(
+            name: '練習回数',
+            target: 999999999,
+            startsOn: recordedDay,
+            contributions: [Contribution(day: recordedDay, count: largeCount)],
+          ),
+        ]),
+        habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        today: () => today,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('練習回数'));
+    await tester.pumpAndSettle();
+    final history = find.text('記録履歴');
+    await tester.ensureVisible(history);
+    await tester.tap(history);
+    await tester.pumpAndSettle();
+
+    final view = tester.view;
+    view.devicePixelRatio = 1;
+    view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(view.resetDevicePixelRatio);
+    addTearDown(view.resetPhysicalSize);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+
+    final dates = MaterialLocalizations.of(tester.element(history));
+    Finder iconOn(DateTime day, IconData icon) {
+      final date = dates.formatFullDate(day);
+      return find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is Semantics &&
+              (widget.properties.label ?? '').startsWith('$date、'),
+        ),
+        matching: find.byIcon(icon),
+      );
+    }
+
+    final recorded = iconOn(recordedDay, Icons.check);
+    final unrecorded = iconOn(today, Icons.add);
+    final unavailable = iconOn(futureDay, Icons.remove);
+    expect(tester.getCenter(recorded).dx, tester.getCenter(unrecorded).dx);
+    expect(tester.getCenter(recorded).dx, tester.getCenter(unavailable).dx);
+    final count = find.text('$largeCount 回');
+    expect(count.hitTestable(), findsOneWidget);
+    expect(
+      tester.getRect(count).right,
+      lessThan(tester.getRect(recorded).left),
+    );
+  });
 
   testWidgets('creates a goal and records today’s contribution', (
     tester,

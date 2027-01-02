@@ -23,7 +23,7 @@ class DailyHabitCard extends StatelessWidget {
   final DailyHabit habit;
   final DateTime referenceDay;
   final VoidCallback? onRecord;
-  final VoidCallback onHistory;
+  final VoidCallback? onHistory;
 
   @override
   Widget build(BuildContext context) {

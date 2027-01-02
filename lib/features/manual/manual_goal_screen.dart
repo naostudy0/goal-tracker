@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar_day.dart';
@@ -87,12 +88,14 @@ class ManualGoalScreen extends StatefulWidget {
     required this.goalId,
     required this.repository,
     required this.today,
+    required this.referenceDay,
     this.readOnly = false,
   });
 
   final int goalId;
   final ManualGoalRepository repository;
   final DateTime Function() today;
+  final ValueListenable<DateTime> referenceDay;
   final bool readOnly;
 
   @override
@@ -186,7 +189,12 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.referenceDay,
+    builder: (context, _) => _buildScreen(context),
+  );
+
+  Widget _buildScreen(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
       appBar: AppBar(title: const Text('活動の履歴')),
@@ -206,7 +214,7 @@ class _ManualGoalScreenState extends State<ManualGoalScreen> {
           }
           final (saved, entries) = snapshot.data!;
           final goal = saved.goal;
-          final today = widget.today();
+          final today = widget.referenceDay.value;
           final canRecord = !goal
               .lastRecordableDay(today)
               .isBefore(goal.startsOn);

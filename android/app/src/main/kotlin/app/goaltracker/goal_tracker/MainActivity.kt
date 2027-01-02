@@ -42,6 +42,9 @@ class MainActivity : FlutterActivity() {
     private val backupCache get() = File(cacheDir, "backup-transfer")
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        if (backupCacheCleaned.compareAndSet(false, true)) {
+            recoverBackupCache()
+        }
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "goal_tracker/backup_files")
             .setMethodCallHandler { call, reply ->
@@ -105,6 +108,32 @@ class MainActivity : FlutterActivity() {
                     reply.error("file_access_failed", null, null)
                 }
             }
+    }
+
+    private fun recoverBackupCache() {
+        // Other activities or engines in this process may have live transfers.
+        // Flutter also uses the Android cache directory as Directory.systemTemp.
+        runCatching {
+            val root = cacheDir.canonicalFile
+            val transfer = File(root, "backup-transfer")
+            if (transfer == transfer.canonicalFile) {
+                transfer.listFiles()?.forEach { file ->
+                    if (file.isFile && file.name.startsWith("backup-") && file.name.endsWith(".json")) {
+                        file.delete()
+                    }
+                }
+            }
+            root.listFiles()?.forEach { staging ->
+                if (staging.name.startsWith("goal-backup-stage-") &&
+                    staging.isDirectory && staging == staging.canonicalFile
+                ) {
+                    for (name in stagingDatabaseFiles) {
+                        File(staging, name).delete()
+                    }
+                    staging.delete() // Only removes the directory if empty.
+                }
+            }
+        }
     }
 
     override fun onDestroy() {
@@ -250,6 +279,13 @@ class MainActivity : FlutterActivity() {
     private companion object {
         const val pickerRequestCode = 2308
         const val fileTimeoutMillis = 15_000L
+        val backupCacheCleaned = AtomicBoolean(false)
+        val stagingDatabaseFiles = listOf(
+            "validation.sqlite",
+            "validation.sqlite-journal",
+            "validation.sqlite-wal",
+            "validation.sqlite-shm",
+        )
         // Allow a retry even while a timed-out provider is still unwinding.
         val fileWorkers = Semaphore(2)
         val cancelWorkers = ThreadPoolExecutor(

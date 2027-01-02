@@ -119,7 +119,7 @@ class _AllBackupScreenState extends State<AllBackupScreen> {
       Navigator.pop(context, true);
       messenger.showSnackBar(const SnackBar(content: Text('全件バックアップを復元しました。')));
     },
-    failure: '復元できませんでした。もう一度お試しください。',
+    failure: '復元できませんでした。端末の空き容量とファイルへのアクセスを確認してください。',
     timeout: 'ファイルの読み込みが時間内に終わりませんでした。',
     invalidFile: 'このファイルを復元できません。Goal Trackerの全件バックアップを選んでください。',
   );

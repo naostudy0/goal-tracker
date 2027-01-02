@@ -3,7 +3,7 @@ import 'dart:convert';
 import '../../domain/app_backup.dart';
 
 Future<Object?> readBackupJson(Stream<List<int>> contents) =>
-    contents.transform(utf8.decoder).transform(json.decoder).single;
+    json.decoder.bind(utf8.decoder.bind(contents)).single;
 
 Future<void> writeBackupArray<T>(
   Stream<T> rows,

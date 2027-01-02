@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:drift/native.dart' show SqliteException;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/data/backup/backup_files.dart';
@@ -51,6 +52,24 @@ void main() {
       await tester.pumpAndSettle();
       expect(files.fileName, 'goal-tracker-all.json');
 
+      for (final (error, message) in [
+        (
+          const FormatException('Invalid test backup.'),
+          'このファイルを復元できません。Goal Trackerの全件バックアップを選んでください。',
+        ),
+        (
+          SqliteException(extendedResultCode: 13, message: 'Test disk full.'),
+          '復元できませんでした。端末の空き容量とファイルへのアクセスを確認してください。',
+        ),
+      ]) {
+        repository.inspectError = error;
+        await tester.tap(find.text('全件バックアップを選ぶ'));
+        await tester.pumpAndSettle();
+        expect(find.text(message), findsOneWidget);
+        expect(await goals.loadAll(), isEmpty);
+      }
+      repository.inspectError = null;
+
       await tester.tap(find.text('全件バックアップを選ぶ'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -83,13 +102,16 @@ class _BackupRepository implements AppBackupRepository {
   _BackupRepository(this.goals);
 
   final FakeCumulativeGoalRepository goals;
+  Object? inspectError;
 
   @override
   Future<void> export(DateTime now, BackupTextWriter write) => write('{}');
 
   @override
-  Future<PreparedAppBackup> inspect(Stream<List<int>> contents) async =>
-      _Backup();
+  Future<PreparedAppBackup> inspect(Stream<List<int>> contents) async {
+    if (inspectError case final error?) throw error;
+    return _Backup();
+  }
 
   @override
   Future<bool> canRestoreIntoEmpty() => goals.canRestoreIntoEmpty();

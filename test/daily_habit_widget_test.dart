@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/daily_habit.dart';
@@ -44,6 +46,41 @@ void main() {
     expect((await repository.loadAll()).single.habit.checks, isEmpty);
   });
 
+  testWidgets('waits for the habit save before opening its history', (
+    tester,
+  ) async {
+    final repository = _SlowHabitRepository([
+      DailyHabit(name: 'ストレッチ', startsOn: first),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: FakeCumulativeGoalRepository(),
+        habitRepository: repository,
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        today: () => first,
+      ),
+    );
+    await tester.pumpAndSettle();
+    final name = find.widgetWithText(TextButton, 'ストレッチ');
+
+    await tester.tap(find.text('実施した'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(name).onPressed, isNull);
+    await tester.tap(name);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'ホーム'), findsOneWidget);
+
+    repository.saved.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextButton>(name).onPressed, isNotNull);
+    await tester.tap(name);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'ホーム'), findsNothing);
+    expect(find.text('実施率 100.0%（1/1日）'), findsOneWidget);
+  });
+
   testWidgets('fills a missing past check and refreshes home progress', (
     tester,
   ) async {
@@ -78,4 +115,26 @@ void main() {
     expect(find.text('実施率 100.0%（2/2日）'), findsOneWidget);
     expect(find.text('連続 2日'), findsOneWidget);
   });
+}
+
+class _SlowHabitRepository extends FakeDailyHabitRepository {
+  _SlowHabitRepository(super.habits);
+
+  final saved = Completer<void>();
+
+  @override
+  Future<void> saveCheck({
+    required int habitId,
+    required DateTime day,
+    required DateTime today,
+    required bool? performed,
+  }) async {
+    await saved.future;
+    await super.saveCheck(
+      habitId: habitId,
+      day: day,
+      today: today,
+      performed: performed,
+    );
+  }
 }

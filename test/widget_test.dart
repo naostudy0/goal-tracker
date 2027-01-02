@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/app/goal_tracker_app.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
+import 'package:goal_tracker/domain/cumulative_goal_repository.dart';
 import 'package:goal_tracker/domain/goal_library.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -346,6 +349,50 @@ void main() {
     expect(find.textContaining('理想（破線）'), findsNothing);
   });
 
+  testWidgets('waits for fresh counts in the cumulative goal detail', (
+    tester,
+  ) async {
+    final today = DateTime.utc(2027, 1, 3);
+    final repository = _ReloadableCumulativeRepository([
+      CumulativeGoal(
+        name: 'スクワット',
+        target: 100,
+        startsOn: today,
+        contributions: [Contribution(day: today, count: 25)],
+      ),
+    ]);
+    await tester.pumpWidget(
+      GoalTrackerApp(
+        repository: repository,
+        habitRepository: FakeDailyHabitRepository(),
+        manualRepository: FakeManualGoalRepository(),
+        latestRepository: FakeLatestValueRepository(),
+        library: FakeGoalLibrary(),
+        today: () => today,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('スクワット'));
+    await tester.pumpAndSettle();
+    final edit = find.text('回数を編集');
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField), '35');
+    final pending = Completer<void>();
+    repository.pending = pending;
+    await tester.tap(find.text('保存'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(edit, findsNothing);
+    pending.complete();
+    await tester.pumpAndSettle();
+    await tester.tap(edit);
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(TextFormField, '35'), findsOneWidget);
+  });
+
   testWidgets('adds another cumulative goal and records against its own card', (
     tester,
   ) async {
@@ -587,4 +634,16 @@ void main() {
       expect(find.text('実績（実線） 残り 115 回'), findsOneWidget);
     },
   );
+}
+
+class _ReloadableCumulativeRepository extends FakeCumulativeGoalRepository {
+  _ReloadableCumulativeRepository(super.goals);
+
+  Completer<void>? pending;
+
+  @override
+  Future<List<SavedCumulativeGoal>> loadAll() async {
+    await pending?.future;
+    return super.loadAll();
+  }
 }

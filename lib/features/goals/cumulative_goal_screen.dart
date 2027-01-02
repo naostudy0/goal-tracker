@@ -199,7 +199,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                   body: _message('目標を読み込めませんでした。', 'やり直す', _reload),
                 );
               }
-              if (!snapshot.hasData) {
+              if (snapshot.connectionState != ConnectionState.done) {
                 return Scaffold(
                   appBar: AppBar(title: const Text('目標の詳細')),
                   body: const Center(child: CircularProgressIndicator()),
@@ -287,6 +287,7 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
     SavedDailyHabit habit, {
     DateTime? closedOn,
   }) async {
+    if (_savingHabits.contains(habit.id)) return;
     ScaffoldMessenger.of(context).clearSnackBars();
     await Navigator.push<void>(
       context,
@@ -689,7 +690,9 @@ class _CumulativeGoalScreenState extends State<CumulativeGoalScreen> {
                                     calendarDay(widget.today()),
                                     performed: true,
                                   ),
-                            onHistory: () => _openHabitHistory(item),
+                            onHistory: _savingHabits.contains(item.id)
+                                ? null
+                                : () => _openHabitHistory(item),
                           ),
                         ),
                     for (final item in allGoals)

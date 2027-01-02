@@ -10,10 +10,12 @@ class CumulativeRemainingChart extends StatefulWidget {
     super.key,
     required this.goal,
     required this.referenceDay,
+    this.dailyCounts,
   });
 
   final CumulativeGoal goal;
   final DateTime referenceDay;
+  final Map<DateTime, int>? dailyCounts;
 
   @override
   State<CumulativeRemainingChart> createState() =>
@@ -24,9 +26,25 @@ class _CumulativeRemainingChartState extends State<CumulativeRemainingChart> {
   final _visibility = <int, bool>{};
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final saved = PageStorage.maybeOf(context)?.readState(context);
+    if (saved is Map<int, bool>) _visibility.addAll(saved);
+  }
+
+  void _setVisible(int revision, bool visible) {
+    setState(() => _visibility[revision] = visible);
+    PageStorage.maybeOf(context)
+        ?.writeState(context, Map<int, bool>.unmodifiable(_visibility));
+  }
+
+  @override
   Widget build(BuildContext context) {
     final goal = widget.goal;
-    final history = goal.remainingHistoryOn(widget.referenceDay);
+    final history = goal.remainingHistoryOn(
+      widget.referenceDay,
+      dailyCounts: widget.dailyCounts,
+    );
     if (history == null) return const SizedBox.shrink();
 
     final scheme = Theme.of(context).colorScheme;
@@ -140,8 +158,7 @@ class _CumulativeRemainingChartState extends State<CumulativeRemainingChart> {
               current: i == current,
               visible: visible(i),
               pattern: _dashPattern(i),
-              onChanged: (selected) =>
-                  setState(() => _visibility[i] = selected ?? false),
+              onChanged: (selected) => _setVisible(i, selected ?? false),
             ),
         ],
       ],

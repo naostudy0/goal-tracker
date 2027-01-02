@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:goal_tracker/data/goal_database.dart';
@@ -6,6 +8,8 @@ import 'package:goal_tracker/data/goal_library.dart';
 import 'package:goal_tracker/domain/cumulative_goal.dart';
 import 'package:goal_tracker/domain/goal_journal.dart';
 import 'package:goal_tracker/domain/goal_library.dart';
+
+import 'support/schema_fixture.dart';
 
 void main() {
   final first = DateTime.utc(2027, 1, 1);
@@ -104,6 +108,101 @@ void main() {
           note: '架空',
           values: {amount: const JournalAmount(100)},
         ),
+        throwsArgumentError,
+      );
+    },
+  );
+
+  test(
+    'upgrades version six and removes only entries emptied by editing',
+    () async {
+      final dir = await Directory.systemTemp.createTemp('journal-upgrade-');
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File.fromUri(dir.uri.resolve('fixture.sqlite'));
+      final old = GoalDatabase(NativeDatabase(file));
+      late final GoalKey goal;
+      try {
+        final cumulative = DriftCumulativeGoalRepository(old);
+        final id = await cumulative.create(
+          CumulativeGoal(name: '架空の目標', target: 10, startsOn: first),
+        );
+        goal = (kind: GoalKind.cumulative, id: id);
+        await DriftGoalLibrary(old)
+            .edit(goal, name: '架空の目標', description: '旧版の説明', reason: '');
+        await setFixtureSchemaVersion(old, 6);
+      } finally {
+        await old.close();
+      }
+
+      final db = GoalDatabase(NativeDatabase(file));
+      addTearDown(db.close);
+      final library = DriftGoalLibrary(db);
+      expect((await library.loadAll()).single.description, '旧版の説明');
+      final repo = DriftGoalJournalRepository(db);
+      await repo.addField(
+        goal,
+        label: '確認',
+        kind: JournalFieldKind.check,
+        unit: '',
+      );
+      await repo.addField(
+        goal,
+        label: '時間',
+        kind: JournalFieldKind.minutes,
+        unit: '',
+      );
+      await repo.addField(
+        goal,
+        label: '補足',
+        kind: JournalFieldKind.text,
+        unit: '',
+      );
+      final [check, minutes, retired] = (await repo.load(goal)).fields
+          .map((field) => field.id)
+          .toList();
+      final today = DateTime.utc(2027, 1, 6);
+
+      for (var index = 0; index < 4; index++) {
+        await repo.save(
+          goal,
+          day: first.add(Duration(days: index)),
+          now: today,
+          note: index == 1 ? '保持するメモ' : '',
+          values: {
+            check: const JournalCheck(true),
+            if (index == 2) minutes: const JournalAmount(0),
+            if (index == 3) retired: const JournalText('保存済みの値'),
+          },
+        );
+      }
+      await repo.retireField(goal, retired, today);
+      for (final entry in (await repo.load(goal)).entries) {
+        await repo.save(
+          goal,
+          entryId: entry.id,
+          day: entry.day,
+          now: today,
+          note: entry.note ?? '',
+          values: {
+            if (entry.values.containsKey(minutes))
+              minutes: entry.values[minutes]!,
+          },
+        );
+      }
+
+      final remaining = (await repo.load(goal)).entries;
+      expect(remaining.map((entry) => entry.day.day), [4, 3, 2]);
+      expect(remaining.first.values[retired], isA<JournalText>());
+      expect((remaining[1].values[minutes] as JournalAmount).amount, 0);
+      expect(remaining.last.note, '保持するメモ');
+      expect(
+        remaining.every((entry) => !entry.values.containsKey(check)),
+        isTrue,
+      );
+      expect((await db.select(db.journalValues).get()), hasLength(2));
+      expect((await library.loadAll()).single.recordCount, 3);
+      await expectLater(
+        repo.save(goal, day: today, now: today, note: '', values: {}),
         throwsArgumentError,
       );
     },

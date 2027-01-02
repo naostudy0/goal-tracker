@@ -93,6 +93,31 @@ void main() {
     expect(await repo.canRestoreIntoEmpty(), isTrue);
   });
 
+  test('propagates SQLite disk-full errors for a valid backup', () async {
+    final bytes = await _sample();
+    final db = GoalDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final backup = DriftAppBackupRepository(
+      db,
+      openValidationDatabase: (file) => NativeDatabase(
+        file,
+        setup: (database) => database.execute('PRAGMA max_page_count = 1'),
+      ),
+    );
+
+    await expectLater(
+      backup.inspect(_chunks(bytes)),
+      throwsA(
+        isA<SqliteException>().having(
+          (error) => error.resultCode,
+          'SQLITE_FULL',
+          13,
+        ),
+      ),
+    );
+    expect(await backup.canRestoreIntoEmpty(), isTrue);
+  });
+
   test(
     'round trips a large all-data file across SQLite page boundaries',
     () async {

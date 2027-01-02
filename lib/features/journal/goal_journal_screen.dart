@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../domain/calendar_day.dart';
@@ -14,11 +15,13 @@ class GoalJournalScreen extends StatefulWidget {
     required this.goal,
     required this.repository,
     required this.today,
+    required this.referenceDay,
   });
 
   final GoalListEntry goal;
   final GoalJournalRepository repository;
   final DateTime Function() today;
+  final ValueListenable<DateTime> referenceDay;
 
   @override
   State<GoalJournalScreen> createState() => _GoalJournalScreenState();
@@ -98,7 +101,12 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.referenceDay,
+    builder: (context, _) => _buildScreen(context),
+  );
+
+  Widget _buildScreen(BuildContext context) => PopScope(
     canPop: !_busy,
     child: Scaffold(
       appBar: AppBar(title: const Text('追加記録')),
@@ -119,10 +127,10 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
           final journal = snapshot.data!;
           final fields = {for (final field in journal.fields) field.id: field};
           final editable = !_busy && widget.goal.closedOn == null;
-          final today = widget.today();
+          final today = widget.referenceDay.value;
           final from = _firstRecordableDay(widget.goal, today);
-          final canRecord =
-              editable && !from.isAfter(_lastRecordableDay(widget.goal, today));
+          final through = _lastRecordableDay(widget.goal, today);
+          final canRecord = editable && !from.isAfter(through);
           final localizations = MaterialLocalizations.of(context);
           return ListView.builder(
             padding: const EdgeInsets.all(16),
@@ -188,7 +196,10 @@ class _GoalJournalScreenState extends State<GoalJournalScreen> {
                 );
               }
               final entry = journal.entries[index - 1];
-              final canEdit = editable && !entry.day.isBefore(from);
+              final canEdit =
+                  editable &&
+                  !entry.day.isBefore(from) &&
+                  !entry.day.isAfter(through);
               return ListTile(
                 title: Text(localizations.formatFullDate(entry.day)),
                 subtitle: Text(
@@ -452,14 +463,9 @@ class _JournalEntryDialogState extends State<_JournalEntryDialog> {
         maxLines: 3,
         decoration: const InputDecoration(labelText: 'メモ'),
         validator: (text) {
-          final retainsValue = widget.fields.any(
-            (field) =>
-                field.retiredOn != null &&
-                (widget.saved?.values.containsKey(field.id) ?? false),
-          );
-          return (text ?? '').trim().isEmpty &&
-                  _active.every((field) => _value(field).trim().isEmpty) &&
-                  !retainsValue
+          return widget.saved == null &&
+                  (text ?? '').trim().isEmpty &&
+                  _active.every((field) => _value(field).trim().isEmpty)
               ? '項目かメモを入力してください。'
               : null;
         },

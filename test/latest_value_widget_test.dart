@@ -53,7 +53,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('目標'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('履歴を見る'));
+        await tester.tap(find.text('架空の測定目標'));
         await tester.pumpAndSettle();
         expect(find.text('測定値を記録'), findsNothing);
 

@@ -33,6 +33,7 @@ Future<bool?> showContributionEditor(
   required DateTime Function() today,
   required DateTime day,
   int? savedCount,
+  VoidCallback? onAdditional,
   Map<DateTime, int>? calendarCounts,
 }) => showRecordInputSheet(
   context,
@@ -42,6 +43,7 @@ Future<bool?> showContributionEditor(
     today: today,
     day: day,
     savedCount: savedCount,
+    onAdditional: onAdditional,
     calendarCounts: calendarCounts,
   ),
 );
@@ -53,6 +55,7 @@ class _ContributionEditor extends StatefulWidget {
     required this.today,
     required this.day,
     this.savedCount,
+    this.onAdditional,
     this.calendarCounts,
   });
 
@@ -61,6 +64,7 @@ class _ContributionEditor extends StatefulWidget {
   final DateTime Function() today;
   final DateTime day;
   final int? savedCount;
+  final VoidCallback? onAdditional;
   final Map<DateTime, int>? calendarCounts;
 
   @override
@@ -184,6 +188,7 @@ class _ContributionEditorState extends State<_ContributionEditor> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_busy,
     child: RecordInputSheet(
+      onAdditional: _busy ? null : widget.onAdditional,
       title: widget.savedCount == null ? '記録を追加' : '記録を編集',
       content: Form(
         key: _form,

@@ -47,7 +47,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.text('目標'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('履歴を見る'));
+        await tester.tap(find.text('架空の手動目標'));
         await tester.pumpAndSettle();
         expect(find.text('活動を記録'), findsNothing);
         expect(find.text('達成日を指定'), findsNothing);
@@ -70,7 +70,7 @@ void main() {
 
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
-        await tester.tap(find.text('履歴を見る'));
+        await tester.tap(find.text('架空の手動目標'));
         await tester.pumpAndSettle();
         expect(find.text('活動を記録'), findsOneWidget);
         expect(find.text('達成日を指定'), findsOneWidget);

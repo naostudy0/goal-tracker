@@ -44,7 +44,7 @@ void main() {
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('バックアップ'));
+      await tester.tap(find.text('すべての目標と記録のバックアップ'));
       await tester.pumpAndSettle();
       expect(find.text('全件バックアップ'), findsOneWidget);
 
@@ -88,7 +88,7 @@ void main() {
       expect(find.text('残り 3 回'), findsOneWidget);
       await tester.tap(find.text('設定'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('バックアップ'));
+      await tester.tap(find.text('すべての目標と記録のバックアップ'));
       await tester.pumpAndSettle();
       expect(find.text('全件バックアップを選ぶ'), findsNothing);
       expect(find.text('復元は目標と記録が空の環境で利用できます。'), findsOneWidget);

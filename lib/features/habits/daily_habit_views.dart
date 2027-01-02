@@ -86,6 +86,9 @@ class DailyHabitHistoryScreen extends StatefulWidget {
     required this.today,
     this.closedOn,
     required this.referenceDay,
+    this.menu,
+    this.extras,
+    this.onChanged,
   });
 
   final SavedDailyHabit savedHabit;
@@ -93,6 +96,9 @@ class DailyHabitHistoryScreen extends StatefulWidget {
   final DateTime Function() today;
   final DateTime? closedOn;
   final ValueListenable<DateTime> referenceDay;
+  final Widget? menu;
+  final Widget? extras;
+  final VoidCallback? onChanged;
 
   @override
   State<DailyHabitHistoryScreen> createState() =>
@@ -121,6 +127,7 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
           _checks.remove(day);
         }
       });
+      widget.onChanged?.call();
     } on ArgumentError {
       _showError('この日は訂正できる期間を過ぎています。');
     } catch (_) {
@@ -144,7 +151,7 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: AppBar(title: const Text('習慣の履歴')),
+        appBar: AppBar(title: const Text('習慣の履歴'), actions: [?widget.menu]),
         body: ValueListenableBuilder(
           valueListenable: widget.referenceDay,
           builder: (context, today, _) {
@@ -176,6 +183,7 @@ class _DailyHabitHistoryScreenState extends State<DailyHabitHistoryScreen> {
                               style: Theme.of(context).textTheme.headlineSmall,
                             ),
                             _ProgressText(progress),
+                            ?widget.extras,
                             if (closedOn != null) const Text('終了済み'),
                             if (progress.achieved &&
                                 (closedOn == null || closedOn == habit.endsOn))
